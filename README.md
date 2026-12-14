@@ -10,3 +10,28 @@ Colorado State University, Fall 2026. Instructor: Prof. Sarath Sreedharan.
 - **Category:** `Health_and_Personal_Care` only.
 - **Input:** the model uses each review's title + text. Star ratings are never a model input, and neither is product metadata.
 - **Labels:** star ratings are used only to create the answer key (labels): 1–2★ → negative, 4–5★ → positive; 3★ reviews are dropped.
+
+## Setup
+
+### Data
+The dataset isn't in this repo, because it's too large for GitHub.
+
+1. Go to [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) and download the reviews file for the `Health_and_Personal_Care` category.
+2. Unzip it and put `Health_and_Personal_Care.jsonl` in `data/`.
+
+The models only read review titles and text, so the metadata file isn't needed.
+
+### Environment
+Python 3.12, with exact versions pinned in `requirements.txt`.
+
+**AMD GPU (ROCm):** use the devcontainer.
+1. Open this folder in VS Code with the Dev Containers extension.
+2. Run **Dev Containers: Reopen in Container**.
+3. The first build installs `requirements.txt` without replacing the image's ROCm build of PyTorch 2.14.0. Then it checks that PyTorch can see the GPU.
+
+`devcontainer.json` adds the container to group `992`, which is the `render` group's ID on my machine. Check yours with `getent group render`.
+
+**Other machines:** install PyTorch 2.14.0 for your hardware from [pytorch.org](https://pytorch.org/), then run `pip install -r requirements.txt`.
+
+### Run
+Open `notebooks/report.ipynb` and run it top to bottom.
