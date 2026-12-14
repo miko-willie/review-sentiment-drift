@@ -1,0 +1,14 @@
+# Dataset files (too large for GitHub; download locally instead)
+data/
+*.jsonl
+*.jsonl.gz
+*.parquet
+*.csv
+
+# Python environment and caches
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Hugging Face model/dataset downloads
+.cache/
