@@ -641,3 +641,22 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - ECE bins over [0.5, 1] (they only fit a threshold of 0.5)
   - keeping 2023Q3 (about two and a half months of data, cut off mid-quarter)
 - **Consequences:** The bonus pick cell prints the threshold, the uncertainty cutoff, and both rates. The per-quarter cell uses 2016Q1 to 2023Q2.
+
+## D-035: Adds to D-019 and D-034: the per-quarter scores, checked against Ovadia et al. 2019, and the "received this" recount
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any post-2015 label is read for scoring.
+- **Context:** D-034 item 4 left ECE's bins unverified until I read Ovadia et al. 2019. Their §3 (checked Dec 15, arXiv 1906.02530 PDF) defines ECE over S buckets, with confidence as the probability of the argmax class. They give no bin count, and they note that quantile bins keep the estimation error about equal across bins, while unequal bin sizes make it vary. Their Brier score (eq. 1) averages the squared error over the classes. The outline also asks the notebook to recompute data check 07's "received this" shift on cleaned train + validation reviews, never test.
+- **Decision:**
+  1. **Confidence:** D-034 item 2 stays. Ovadia et al. take the argmax class, which matches a threshold of 0.5. My bonus model's frozen threshold is 0.425, so I use the class it chose. The report says so.
+  2. **Brier score:** the mean of (P(positive) − label)² (`brier_score_loss`). For two classes, Ovadia et al.'s per-class average equals this exactly, because both classes' squared errors are the same.
+  3. **ECE bins:** D-034's 10 equal-width bins over [0, 1] stay. Most confidences sit near 1, so most reviews land in the top bins, and Ovadia et al.'s point about unequal bin sizes applies. The report says so, and ECE is secondary to macro-F1, ROC-AUC, and the Brier score here.
+  4. **Intervals:** for each quarter and product group, 1,000 draws of that quarter's products with replacement, seed 345, 2.5th to 97.5th percentiles. Macro-F1, mean confidence, the Brier score, and ECE come from per-product sums, as in cell [36]. ROC-AUC gets each draw's value from `roc_auc_score` with each review weighted by its product's draw count.
+  5. **Figure 7:** two panels on one shared quarter axis, macro-F1 above and mean confidence below, one line each for unseen and seen products, with interval bands. A dashed line marks 2016Q4 (Amazon's Oct 3, 2016 ban on incentivized reviews), labeled as timing, not cause. The title says what it shows.
+  6. **"Received this":** a review counts if its title + text, lowercased and split into words with data check 07's word pattern, has "received" followed by "this". By year on cleaned train + validation reviews: the count and the positive share with a product-level interval, next to each year's overall positive share (cell [32]). This becomes figure 6.
+  7. **Nothing feeds back.** The bonus model, threshold, and uncertainty cutoff stay frozen.
+- **Options ruled out:**
+  - switching ECE to quantile bins now (it would change a Decided entry after the fact. The report notes the drawback instead.)
+  - ROC-AUC without intervals (D-019 item 2 asks for intervals on each quarter's numbers)
+  - the "received this" recount on test reviews (the bonus never touches test)
+- **Consequences:** The per-quarter cell prints a table per product group and draws figure 7. A second cell recounts "received this" and draws figure 6.
