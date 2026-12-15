@@ -486,3 +486,29 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - refitting with `C` scaled down to cancel the effect (the CV picked `C` for the fold size. Rescaling it is a new tuning choice nobody validated)
   - scoring the step on validation or test (validation already sets the threshold, D-025. Test stays untouched until the final scoring)
 - **Consequences:** Section 9's refit checks report the fold table. The step changes only `C`. On the refit, the vocabulary and IDF (inverse document frequency) weights also come from more reviews, and this check doesn't cover that. The cue-conflict word list moves to D-027.
+
+## D-027: The cue-conflict check: words that name the product, weighted against the label
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any test score.
+- **Context:** Section 1's idea is that a word-counting model can read a word that describes the situation as an opinion, like "pain" in a review that says the pain went away. Section 11 tests it with the cue-conflict check (`project_direction_v5.md`, error-analysis row). The plan took the strongest cue words from the refit logistic regression (cell [35]). On training data, though, those words are opinion and negation words ("not", "useless", "great"), so they would test a different idea. In this category, a symptom usually names what the product is for, and the product's title names it too. So I use the words a review shares with its product's title. That covers symptoms ("pain" for a pain reliever) and every other product type ("noise" for a white-noise machine) with the same rule and no hand-picked list.
+- **Decision:**
+  1. **Topic words:** for each review, the unigrams in its product's title, minus scikit-learn's English stop words, that also appear in the review's text. Both are tokenized with the refit model's text analyzer. A product with no title has no topic words.
+  2. **Cue weight:** each topic word's weight in the refit model's text vectorizer, learned from training only. Words outside that vocabulary don't count.
+  3. **Conflict:** a review is a conflict review if it's positive and has a topic word with weight ≤ −2, or if it's negative and has a topic word with weight ≥ +2. The cutoff of 2 is my judgment, from a training-only look. At 1, the group includes weights too weak to show the model leans on the word. At 3, general words like "use" and "easy" take over and the group gets small.
+  4. **Frozen before any test score:** the notebook prints, from training only, the conflict share and the most frequent conflict words in each direction. The rule and the cutoff don't change after that.
+  5. **Score:** each model's error rate on conflict reviews and on the rest of the test split, at its tuned cutoff (D-025). The gap is conflict minus rest. Each gap gets a product-level bootstrap interval (1,000 draws, seed 345, as in D-025). DistilBERT uses the median-validation seed (section 9). Naive Bayes is reported too.
+  6. **The comparison, fixed in advance:** the paired bootstrap difference, logistic regression's gap minus DistilBERT's, on the same draws. If its 95% interval sits above 0, that supports the idea that DistilBERT leans less on these words. If it includes 0, the check finds no difference. If it sits below 0, I report the opposite.
+  7. **Directions:** I also report the two directions separately (positive reviews with a negative-weight topic word, and negative reviews with a positive-weight one), with each group's size.
+  8. Nothing changes after this check. The models, cutoffs, rule, and cutoff of 2 stay as they are.
+- **Adds to the text-only rule (Oct 25):** the notebook reads `parent_asin` and `title` from `meta_Health_and_Personal_Care.jsonl.gz`. Product titles only define analysis groups. No model ever sees them.
+- **Options ruled out:**
+  - the plan's strongest-weight word list (on training, it's opinion and negation words, so it tests a different idea)
+  - words common in one class but weighted toward the other (on training, it picks up filler and contraction pieces like "product" and "don")
+  - a hand-picked symptom list (no source to anchor which words count, and choosing them is the selection this entry is meant to prevent)
+  - setting the rule or the cutoff after seeing test results
+- **Consequences:**
+  - The weights come from logistic regression, so a larger gap for it than for DistilBERT is partly built in. The report says so next to the result.
+  - Conflict is defined by the label, so the conflict group's class mix differs from the rest's. The comparison between models still holds because every model is scored on the same groups. The direction-split results show each class on its own.
+  - Product titles only hint at what a product is for. A word can be in a title without being the product's subject.
+  - Section 1's claim widens from symptom words to words that name the product's subject, symptoms included.
