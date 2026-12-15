@@ -1,0 +1,302 @@
+# Decisions
+
+Non-code decisions for the project: what I chose, why, and what I ruled out.
+
+## How this file works
+
+- **One entry per decision.** Each has a date, a status, the context, the decision, the options I ruled out, and the consequences.
+- **Status** is one of: **Proposed** (written down, not decided yet), **Decided** (with the date), or **Superseded** (replaced by a later entry).
+- **Decided entries don't get edited.** To change one, add a new entry that says which one it replaces, and mark the old one Superseded. That way I can always see what I decided before I saw any results.
+- **Wording-only edits are allowed.** Changing the voice doesn't change a decision. On Dec 14 I switched every entry from "we" to "I", because the project is solo since Nov 2. Also on Dec 14, I moved this file into the repo and replaced references to my planning notes, which aren't in the repo, with the facts they pointed to.
+- This format follows architecture decision records (ADRs) as described by [AWS](https://docs.aws.amazon.com/prescriptive-guidance/latest/architectural-decision-records/welcome.html) and [Microsoft](https://learn.microsoft.com/en-us/azure/well-architected/architect-role/architecture-decision-record).
+
+**Terms used below:**
+- **Peeking:** letting data I'll be graded or judged on influence a choice I make. It makes scores look better than they really are.
+- **Leakage:** information from the test data sneaking into training, by any route.
+- **Post hoc:** decided after seeing the data.
+
+---
+
+## D-001: Cleaning rules, locked before any counts
+
+- **Date:** 2026-10-29
+- **Status:** Decided (2026-12-14)
+- **Context:** Cleaning decides what text the models see. If I picked rules after looking at the data, the rules could end up fitted to it. So the main rules get written down first, and they don't depend on what the counts show.
+- **Decision:** Cleaning is formatting only, never content. It runs once, on all years.
+  1. Drop reviews whose title and text are both empty.
+  2. Keep one copy of each duplicate. (What counts as a duplicate gets settled in D-003.)
+  3. Decode HTML entities (`&amp;` becomes `&`) and replace HTML tags like `<br />` with a space.
+  4. Keep title and text as two separate columns. Both go into the model ([Zhang et al. 2015](https://arxiv.org/abs/1509.01626) used both fields), but each model's pipeline decides whether to join them or vectorize them separately (D-009). *Changed Nov 17: this rule used to join them during cleaning.*
+  5. Give every review a `review_id`.
+  6. Log every drop with a count, by year and by label.
+  7. Leave case, punctuation, and emojis alone.
+- **Options ruled out:** heavier cleaning like lowercasing, removing stop words, or stemming. Each model's own tools handle that, and doing it myself would make the models less comparable.
+- **Consequences:** The counting script (D-002) sizes these rules; it doesn't choose them.
+
+## D-002: The counting script reads reviews through 2015 only
+
+- **Date:** 2026-10-29
+- **Status:** Decided (2026-12-14)
+- **Context:** The bonus trains through 2015 and gets judged on later years. If I looked at later years while choosing rules, the future could shape the bonus's design without me noticing. [Kaufman et al. 2011](https://www.cs.umb.edu/~ding/history/470_670_fall_2011/papers/cs670_Tran_PreferredPaper_LeakingInDataMining.pdf) (p. 560): the modeler should be "careful not to even get exposed to information beyond the separation point."
+- **Decision:** The counting script reads reviews through 2015 only. It skips later lines after reading their date and before touching their text. It's read-only and counts formatting issues, never word or sentiment patterns.
+- **Options ruled out:** counting on all years. That would be simpler, but it would expose the bonus's evaluation years before the rules are set.
+- **The notebook's load step (Dec 13):** it reads all years into memory, because the core models train on all years. It only prints the earliest date and through-2015 counts, so nothing about later years has been looked at. Disclosed in D-006.
+- **Consequences:** The counts can miss problems that only show up after 2015. D-004 covers that.
+
+## D-003: Settled after the counts (details only)
+
+- **Date:** 2026-10-29. Filled in 2026-12-14 from the notebook's counts (cells 5 to 10, reviews through 2015).
+- **Status:** Decided (2026-12-14)
+- **Context:** Some rules in D-001 need details that only the counts can tell me. These details change how a rule works, not whether I have it. Counts through 2015 (65,691 labeled reviews): no empty titles or texts. Extra copies: 3,760 with the same text, 3,168 with the same title + text, 701 with the same user + product + text. 611 texts appear under 2+ products (3,711 reviews). Of those reviews, 3,536 are different people writing the same short text (mostly 3 to 5 words, like "good" or "Great product"), and 175 are the same user posting the same text on different products (74 user + text pairs, median 7 words, longest 1,710). The only HTML tag is `<br />` (29,305 times), in 13.46% of negative and 10.81% of positive reviews. The most common entity is `&#34;` (4,920 times).
+- **Decision:**
+  1. **Duplicate definition:** same `user_id` + same `text`. Keep the earliest copy by `timestamp` and drop the rest. That's one person posting one review more than once, on the same product or on different ones.
+  2. **Same user, different products:** rule 1 removes these, so one copy can't end up in training and another in test under a different product ([Elangovan et al. 2021](https://aclanthology.org/2021.eacl-main.113); [Mu et al. 2024](https://arxiv.org/abs/2410.03545)).
+  3. **Same short text from different people:** kept. "Great product" appearing in both training and test is ordinary language, not a copied review. My judgment, disclosed in D-006.
+  4. **HTML:** no change to D-001 rule 3. Replacing `<br />` with a space removes the tag as a possible clue for the negative class. A check after cleaning confirms no tags or entities are left.
+- **Options ruled out:** "same text" as the duplicate definition (it would drop thousands of separate short reviews by different people, mostly positive ones); "same title + text" (same problem, slightly smaller).
+- **Consequences:** The cleaning log reports how many reviews rule 1 drops, by year and by label (D-001 rule 6).
+
+## D-004: Filter non-English reviews
+
+- **Date:** 2026-10-29
+- **Status:** Decided (2026-12-14)
+- **Context:** My transformer model (DistilBERT) is an English model. The Multilingual Amazon Reviews Corpus team ran a language detector and kept only reviews in the expected language ([Keung et al. 2020](https://aclanthology.org/2020.emnlp-main.369)). Language detectors are less reliable on short text ([Jauhiainen et al. 2019](https://arxiv.org/abs/1804.08186)). A test on 10 made-up sentences (Oct 29, not my data) confirmed it: full sentences came out right, but "ok" came out as Luo with 1.000 confidence, so a confidence cutoff can't fix short text.
+- **Decision:**
+  1. **Detector:** GlotLID v1 ([Kargaran et al. 2023](https://aclanthology.org/2023.findings-emnlp.410)), `model_v1.bin` from [cis-lmu/glotlid](https://huggingface.co/cis-lmu/glotlid) pinned to revision `49990ca512e170d705827d69c1064ce262434be6`. v1 is the version the paper evaluated, and it did better than v3 on short text in my test.
+  2. **Package:** `fasttext-predict==0.9.2.4`. The original `fasttext` package is archived and its `predict()` breaks under NumPy 2. This fork is predict-only, needs no numpy, and has Python 3.12 wheels. It gave the same results as `fasttext-numpy2` in my test.
+  3. **Minimum length:** 3 words. A word is a space-separated token with at least one letter (`any(character.isalpha() for character in token)`), so numbers and emoji don't count. Reviews shorter than that skip the detector and are kept. The 3 is a proposed starting value: the hand-check confirms or adjusts it.
+  4. **Drop** reviews whose top label isn't an English variety. Any English variant counts as English (GlotLID confuses standard and Liberian English).
+  5. **Hand-check before the all-years run,** on reviews through 2015 only: a random sample of flagged reviews (how many English reviews I'd wrongly drop) and of unflagged ones (how much non-English I'd miss), grouped by length. **Sample sizes:** 100 flagged and 100 unflagged (my judgment, no source).
+- **Options ruled out:** keeping them all (they'd be noise for the English models); dropping only if the count is large (no source gives a size cutoff); a confidence cutoff (short text gets wrong labels at high confidence); GlotLID v3 (worse on short text in my test, and not the evaluated version); OpenLID and fastText's lid.176 (GlotLID's paper compares favorably against both).
+- **Next steps (separate commits):** add `fasttext-predict==0.9.2.4` to `requirements.txt`, and download the pinned GlotLID v1 model into the container.
+
+## D-005: What happens after cleaning runs on all years
+
+- **Date:** 2026-10-29. Rewritten 2026-12-14, before any of the new counts ran.
+- **Status:** Decided (2026-12-14)
+- **Context:** A drop log shows what a rule removed. It can't show what a rule missed. And I may find a problem I never thought of. By Dec 14 the notebook already covered part of the Oct 29 plan. Cell 14 prints drops by reason, label, and year. Cell 15 finds 0 leftover HTML tags and 0 entities over all years, with 19 asides like "<grin>" kept. Cell 18 prints the negative share after cleaning (0.2155).
+- **Decision:**
+  1. **Leftover check, per year, all years:** count reviews whose title + text contains a URL (`https?://` or `www.`), and reviews that contain mojibake (garbled characters from a text-encoding error, like "â€™" for an apostrophe), matched by `â€` or `Ã` followed by a character from U+0080 to U+00BF. Both patterns are my judgment, set here before any count, and they don't get adjusted to the counts. Tags and entities stay checked over all years in cell 15: 0 overall means 0 in every year. A jump in one year flags something I missed. Any fix goes through item 3.
+  2. **Class balance:** print the negative share before cleaning, next to cell 18's share after cleaning, over all years. Print the negative share per year on training + validation reviews only, never test. A shift in the share over time is a rival explanation for any drop in the bonus model's macro-F1, so the bonus section reports it.
+  3. **Changing a rule afterward is allowed, if:** it's labeled post hoc in a new entry here, it runs on all years, and I report results both with and without it, for the core and the bonus.
+- **Options ruled out:**
+  - never changing a rule after the run (I'd be stuck with junk I didn't think of)
+  - changing rules quietly (nobody could tell how much the data shaped them)
+  - counting non-ASCII characters, very long "words," and repeated characters, as the Oct 29 version planned. Emoji, accented letters, and "sooooo" are content D-001 keeps on purpose, so a count would trigger no action. Emoji use also grows over time, which would make a per-year count noisy. My judgment.
+  - per-year class balance that includes test (the bonus never touches test)
+- **Consequences:** The before-cleaning share goes in the planned count cell (with the HTML-changed count, the latest review date, and the empty-text count). The leftover counts go in a new cell after cell 15. The per-year share needs the split, so it goes in a new cell after cell 18. Each gets a scratch test first. Any post hoc change shows up in the report with both sets of scores. This follows the "lock first, disclose changes" idea in [Gelman & Loken 2013](http://www.stat.columbia.edu/~gelman/research/unpublished/p_hacking.pdf).
+
+## D-006: Disclosures for the report
+
+- **Date:** 2026-10-29. Updated 2026-12-14: item 1 reworded, the DistilBERT item extended, and three items added.
+- **Status:** Decided (2026-12-14)
+- **Context:** Some steps aren't perfectly separated from test data. Saying so is better than hoping nobody notices.
+- **Decision:** The report states:
+  - The counting script ran before the split, so its counts include reviews that later went to the core test set. I settled D-003's details and added D-010 after seeing those counts, so the counts did shape which rows get dropped. The rules themselves use no labels and fit nothing to the data, so they can't carry test labels into training ([Kapoor & Narayanan 2023](https://arxiv.org/abs/2207.07048), leakage type L1.2, is about steps that do learn from the data).
+  - HTML was counted by label to check for a shortcut. That's the one place the counting looked at labels.
+  - The same short text from different people (like "good") is kept, so it can appear in both training and test. That's ordinary language, not a copied review (D-003).
+  - D-010 (drop reviews with no words, like emoji-only ones) was added after the through-2015 counts, which found 1 such review.
+  - Testing the cleaning code (Dec 14), the leftover check (D-005) showed 22 tag-shaped fragments from all years, including a few post-2015. Most were people's own asides in angle brackets (like "<grin>" or "<the end>"), which are kept. A few were escaped HTML (`<a href>`, `</a>`, `<img>`, `<span>`), which cleaning now removes by tag name, before and after decoding entities.
+  - One exception, Dec 14: a test run of the counting cells (in a scratchpad, before the notebook version) also showed review length by label, for reviews through 2015. No rule or setting depends on it, and the notebook's length count doesn't split by label.
+  - Earlier exploration scripts read some later-year data on Oct 12 and Oct 14 (`03`, `06`, and `07`). `07` read labels through 2018. `03` and `06` read 2020 to 2023 word rates and "mask" contexts on Oct 12.
+  - The report notebook loads all years into memory before anything else, because the core models train on all years. Before the rules were set, it printed only the earliest date and through-2015 counts (D-002).
+  - Logistic regression's and Naive Bayes's hyperparameters came from cross-validation over train + validation (D-009), so validation labels helped pick them. The final weights train on the training split only, so tuning the threshold on validation still uses reviews those weights never saw.
+  - DistilBERT picks its learning rate, weighted vs. unweighted loss, best checkpoint, and threshold on the same validation split (D-009 item 1, D-009 item 11). So validation scores flatter DistilBERT a little, and only the test set gives an unbiased score. Added Dec 14.
+  - The bonus's main case, "received this," was found by looking: `07` read 2015 and 2018 labels and showed the shift (Oct 14). The bonus then measures that same shift, so it describes a shift I already knew about. It isn't an independent discovery.
+  - A scratch check on Dec 14 read the `user_id` and split of test reviews, to count authors who also have training reviews. It read no labels and no scores. It's the only time I touched test rows before the final scoring.
+- **Adding to this list later:** Decided entries don't get edited, and later work (the bonus, DistilBERT) will turn up more. Each later disclosure gets its own entry marked "Adds to D-006." My judgment, following this file's rules.
+- **Consequences:** These go in the report's limits section, together with every entry that adds to D-006.
+
+## D-007: The bonus trains on reviews through 2015
+
+- **Date:** 2026-10-29
+- **Status:** Decided (course question answered by Sarath, Oct 27)
+- **Context:** The course allows subsampling only if the class ratio is kept. The bonus's through-2015 training set keeps its own ratio, not the all-years ratio.
+- **Decision:** Sarath said bonus work is ours to decide, so the through-2015 set is fine as it is. The core still follows the course rule.
+- **Consequences:** The report still explains why the bonus trains through 2015: it needs a training period that ends before Amazon's Oct 2016 incentivized-review ban.
+
+## D-008: Repo layout
+
+- **Date:** 2026-10-29. Rewritten 2026-12-14 for the solo, notebook-first project.
+- **Status:** Decided (2026-12-14)
+- **Context:** The Oct 29 version planned a package (`src/sentiment_classifier/`, `pip install -e .`, pytest tests, and numbered notebooks) for a two-person codebase. Then the plan changed. The rubric says "Your project report is a Jupyter notebook that describes what you have done" (course rubric, Canvas), and on Dec 13 I decided one report notebook runs the whole logistic regression pipeline, while DistilBERT trains in a script. On Dec 14 the repo held `notebooks/report.ipynb`, `README.md`, `requirements.txt`, `.devcontainer/`, and a git-ignored flat `data/` folder.
+- **Decision:**
+  1. **The notebook is the pipeline and the report.** Functions live in notebook cells, where the graders read them. No package, no `pip install -e .`.
+  2. **`scripts/train_distilbert.py`** trains DistilBERT and writes small JSON files to `results/distilbert/`: metrics, and validation and test probabilities for each seed. The notebook loads them. JSON avoids the `.gitignore` rule for `*.csv` and `*.parquet`. I check the files' size before committing, because the rubric asks for extra files of "a few Mb" at most. Checkpoints go in `models/`, git-ignored (about 265 MB each, from 66M parameters × 4 bytes, my arithmetic).
+  3. **The data checks the report cites move into the repo,** as `data_checks/` with their scripts and `.txt` outputs, so graders and recruiters can see them. The hand-check CSVs stay out: they quote 200 reviews word for word, and the text outputs summarize them. My judgment, to avoid redistributing dataset text.
+  4. **Checks run inside the notebook,** as printed checks like cell 15's `review_id` uniqueness and cell 18's count of products in more than one split. No pytest: it can't import functions defined in notebook cells.
+  5. **`data/` stays flat.** The committed cells already read and write those paths.
+  6. **Figures stay inline** in the notebook. No `reports/figures/` folder.
+- **Options ruled out:**
+  - the Oct 29 package layout (it moves code out of the notebook the graders read, and it was built for two people)
+  - pytest tests (they'd need the package)
+  - `data/raw/` and `data/processed/` (renaming would break the committed cells' paths)
+  - CSV or parquet results with a `.gitignore` exception (JSON needs no exception)
+- **Consequences:** My working rules switch from pytest to notebook checks. Copying `data_checks/` into the repo is its own step, with its own commit (done Dec 14). The report's paths to those files then point into the repo. The README's reproduce section names `scripts/train_distilbert.py` and `results/distilbert/`.
+
+## D-009: Tuning the classical models with a grouped random search
+
+- **Date:** 2026-11-17. Rewritten 2026-12-14: random search over one joint space, sized from a timing run.
+- **Status:** Decided (2026-12-14)
+- **Context:** Proposal feedback from UTA Lisa Dermer (Nov 11) recommended tuning the classical models with `GridSearchCV` on the full 90% (train + validation), then retraining on the 80% that DistilBERT trains on, with `scoring="f1_macro"` because the classes are imbalanced. She also asked me to decide whether to join title and text or vectorize them separately, or test both. Cross-validation scores each setting on 5 folds instead of 1, so a lucky split matters less.
+- **Decision:**
+  1. **Which models:** Naive Bayes and logistic regression. DistilBERT doesn't change: it still picks its best checkpoint by validation macro-F1.
+  2. **Tuning data:** train + validation (90%).
+  3. **Folds:** `StratifiedGroupKFold(n_splits=5)` with `groups=parent_asin`, passed through `search.fit(..., groups=...)`. Each fold keeps the class ratio, and all of a product's reviews end up in one fold. The default (`check_cv` returns `StratifiedKFold`, checked in scikit-learn 1.9.1 on Dec 14) ignores products, so one product's reviews would show up on both sides of a fold and inflate the scores my product split is meant to keep honest. `shuffle=False` (the default) makes the folds the same on every run.
+  4. **One joint search, no stages.** The vectorizer and classifier settings are searched together in one `Pipeline`, because they interact (the best `C` depends on how many features the vectorizer makes). Staging could miss the best combination. My judgment, from how regularization works.
+  5. **Logistic regression: random search.** `RandomizedSearchCV` with `n_iter=60` and a fixed `random_state`, over this space:
+
+     | Setting | Values |
+     | --- | --- |
+     | Representation | counts, TF-IDF, TF-IDF with `sublinear_tf=True` |
+     | `ngram_range` | (1, 1), (1, 2), (1, 3), (1, 5). (1, 5) follows Zhang et al. 2015 |
+     | `min_df` | 1, 5 |
+     | Title and text | joined (one vectorizer) vs. separate (`ColumnTransformer`, one vectorizer per column) |
+     | `C` | `scipy.stats.loguniform(1e-4, 1e4)`, the same range as the `LogisticRegressionCV` default grid |
+     | `class_weight` | None, `"balanced"` |
+
+     The two title-and-text layouts need different pipelines, so the space is a list of two dicts. `RandomizedSearchCV` samples a dict uniformly, then a value from each setting (docs, scikit-learn 1.9.1).
+  6. **Naive Bayes: full grid.** It trains much faster than logistic regression. `MultinomialNB` vs. `ComplementNB` (scikit-learn's docs say ComplementNB, from Rennie et al. 2003, is "particularly suited for imbalanced data sets"), word counts only, the same `ngram_range` and `min_df` values, joined text, and `alpha` on a log scale.
+  7. **Fixed, not tuned:** `solver="lbfgs"` with `max_iter` raised from the default 100. In the Dec 14 timing run (`data_checks/outputs/08_fit_timing.txt`), a single-word fit at `C=1e4` needed 103 iterations. Any `ConvergenceWarning` gets logged, not hidden.
+  8. **Score and what gets recorded:** choose by `scoring="f1_macro"`, the same as my headline metric. Also log accuracy, precision, and recall per fold (multi-metric scoring). Keep every fold's score (mean and standard deviation per setting) from `cv_results_`.
+  9. **Choosing a winner:** the simplest setting within one standard error of the best mean macro-F1 (the one-standard-error rule, Hastie et al., *ESL* §7.10, **unverified**: check before citing). Simpler means fewer features, then stronger regularization.
+  10. **Refit:** `refit=False`. Take the chosen settings and fit a fresh pipeline on the training split (80%) only, so both models train on the same reviews.
+  11. **Threshold:** tuned on validation after the refit, and results reported at both 0.5 and the tuned threshold (D-006).
+  12. **Join separator:** a single space. The default `token_pattern`, `(?u)\b\w\w+\b` (checked Dec 14), ignores punctuation and splits on any non-word character, so a space is enough to keep the title's last word and the text's first word apart. The pattern also drops 1-letter words like "I" and "a". DistilBERT's separator is decided separately.
+- **Why random search and not the full grid:** the full grid is 3 × 4 × 2 × 2 × 10 `C` values × 2 = 960 settings, or 4,800 fits. The Dec 14 timing run (`data_checks/08_fit_timing.py`, output in `data_checks/outputs/08_fit_timing.txt`: TF-IDF + logistic regression on the 65,691 through-2015 reviews, in the devcontainer) took 3.9 to 19.3 s to fit and 1.0 to 27.1 s to vectorize, with 5-word phrases at `min_df=1` the slowest (7,664,202 features). Times vary between runs: an earlier run of the same code had a slowest fit of 27.6 s. Scaled linearly to a fold's training size (at most 72% of 494,121, about 356K), the average fit is roughly 1.5 to 2 minutes, so the full grid would be roughly 140 hours one at a time, or about a day even in parallel (memory limits parallel jobs more than cores). 60 settings (300 fits) is roughly 1 to 2 hours in parallel. These are scaled estimates, not full-size measurements. Random search covers the same space jointly and often matches grid search with far fewer trials (Bergstra & Bengio 2012, *JMLR*, **unverified**: check before citing).
+- **No nested cross-validation:** the untouched 10% test set gives the unbiased final score. Nested CV only matters without a separate test set (Cawley & Talbot 2010, *JMLR*, **unverified**: check before citing).
+- **Options ruled out:**
+  - the full grid (time, above)
+  - a staged search (misses interactions)
+  - tuning on validation alone with `PredefinedSplit` (one split, less tuning data)
+  - the default `StratifiedKFold` (mixes products across folds)
+  - negative-class F1 as the tuning score (macro-F1 is already the headline, and it counts the negative class equally)
+  - title and text as a sentence pair for DistilBERT (out of scope for now)
+- **Open:**
+  - a source for the Naive Bayes `alpha` grid (log scale is my judgment until then)
+  - the exact `max_iter`
+  - whether `Pipeline(memory=...)` caching of fitted vectorizers is worth it (the `memory` parameter exists in 1.9.1, behavior not checked)
+  - verifying the three unverified sources above
+- **Consequences:** D-001 rule 4 changes so cleaning keeps title and text separate. The report states the search space, `n_iter`, the seed, and that I departed from Lisa's default folds and why.
+
+## D-010: Drop reviews with no words (emoji only)
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Adds to:** D-001, which stays in force. This is a new cleaning rule, added after the through-2015 counts, so it's labeled as such.
+- **Context:** The counts found one review through 2015 with no word containing a letter: title "👍👍", text "👍👍". Neither model can read it. `TfidfVectorizer`'s default tokenizer finds no tokens, so the review becomes a row with 0 features, and DistilBERT's tokenizer turns each 👍 into `[UNK]` (both checked Dec 14 in the devcontainer). The model would predict from nothing.
+- **Decision:** Drop reviews whose title and text together have no word containing a letter, using D-004's word definition (`any(character.isalpha() for character in token)`). That covers emoji-only reviews, and also reviews made only of numbers or punctuation. Log the drops by year and by label, like every other rule (D-001 rule 6).
+- **Options ruled out:**
+  - keeping them (the models see nothing)
+  - stripping emoji from all reviews (changes content, which D-001 rules out, and the models already ignore emoji)
+- **Consequences:** Through 2015 this drops 1 review. The report says the rule came after the counts (D-006). Emoji inside reviews that also have words stay as they are.
+
+## D-011: Corrected GlotLID pin, and how mixed-language reviews are judged
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Replaces:** D-004 item 1's revision only. The rest of D-004 stays in force.
+- **Context:**
+  - D-004 pinned GlotLID to revision `49990ca512e170d705827d69c1064ce262434be6`, but that commit isn't in `cis-lmu/glotlid`'s history (checked Dec 14). The repo has five commits: `04e93aa` (2023-10-19), `95fbcf9` (2023-10-20), `6877193` (2024-01-16), `85cd671` (2024-04-18), and `bd7574e` (2026-12-10, "Add GlotLID v4"). The hash I wrote down on Oct 29 was most likely wrong.
+  - `fasttext-predict==0.9.2.4` crashes when `predict()` gets a list of texts (`ValueError: too many values to unpack`), so reviews go in one at a time.
+  - D-004 doesn't say what to do with reviews that mix English and another language.
+- **Decision:**
+  1. **Pin:** GlotLID `model_v1.bin` at commit `85cd6716494360367b75f642b5bc78667605d0b4`, the last commit before v4 was added. The file's SHA-256 is `8624f1d95916209e6f0973757f8ab704570bd7f589d9ec454d76187bb6035c41`, which matches the hash Hugging Face publishes for it. It still gives D-004's example result ("ok" → Luo, 0.9999995).
+  2. **Predict one review at a time.**
+  3. **Mixed-language reviews in the hand-check** are marked `m`, with a note saying whether the English part carries the review: could a reader who only knows English tell what the reviewer thought? They're reported as their own group when the hand-check is scored. My judgment, tied to what the filter is for (my models are English models).
+- **Options ruled out:**
+  - the newest `main` commit (it adds v4 and isn't the version the paper evaluated)
+  - forcing mixed reviews into `y` or `n` (I couldn't tell whether the detector struggles with them in particular)
+- **Consequences:** `data_checks/09_language_handcheck.py` uses this pin. Any rule change for mixed reviews, based on the hand-check, gets its own entry.
+
+## D-012: No language filter
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Replaces:** D-004 items 4 and 5 (the drop rule and its hand-check plan) and D-004's ruling-out of "keeping them all". I decided this after the hand-check, so it's labeled post hoc (D-005, D-006).
+- **Context:** I ran GlotLID v1 (D-011) on the 64,788 cleaned through-2015 reviews with 3+ words. It flagged 1,215 as not English (`data_checks/outputs/09_language_handcheck.txt`). I hand-checked a blind sample of 100 flagged and 100 unflagged reviews, by length band (`data_checks/outputs/10_score_handcheck.txt`):
+  - All 100 unflagged reviews were English.
+  - 80 of the 100 flagged reviews were English: 34 of 37 with 3 to 5 words, 33 of 33 with 6 to 20 words, and 13 of 30 with 21+ words.
+  - The real non-English reviews were almost all long Spanish reviews, plus one French.
+  - Detector confidence separated them (median 0.402 for the English flags, 0.994 for the non-English ones), but any cutoff would be picked from these same 200 reviews.
+- **Decision:** I don't filter by language. Every cleaned review stays, whatever the detector says.
+- **Why:** The filter as written would drop far more English reviews than non-English ones. The non-English reviews it does catch are a very small share of the data, so they can't move the scores much. A confidence cutoff would be tuned on the same sample I'd use to judge it, and I'd need a second hand-check to report its error rate honestly. My judgment, based on the hand-check numbers above.
+- **Options ruled out:**
+  - D-004 as written (drops mostly English reviews)
+  - a confidence cutoff of 0.95 (picked after seeing the results, error rate unknown without a fresh sample)
+  - keeping only Spanish and French flags (fitted to this sample, and it would miss other languages)
+- **Consequences:** The report describes the detector test and the hand-check as part of the data section, and names the remaining non-English reviews as a limitation. The `fasttext-predict` pin stays in `requirements.txt`, so the check can be rerun. `data_checks/09` and `10` stay as the record.
+
+## D-013: How the 80/10/10 product split is made
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Context:** The plan says "80/10/10 by product (`parent_asin`), all years, fixed seed," and to check that each part's negative share comes out close (my project plan). It doesn't name a method.
+- **Decision:**
+  1. `StratifiedGroupKFold(n_splits=10, shuffle=True, random_state=345)` on the cleaned, labeled reviews, grouped by `parent_asin`. Fold 0 is test, fold 1 is validation, and folds 2 to 9 are training. This is the same tool and grouping D-009 uses for tuning.
+  2. The notebook saves the cleaned reviews with their label and split to `data/split_reviews.parquet` (git-ignored), and the DistilBERT script reads that file, so both models use exactly the same reviews and split.
+- **Result (test run Dec 14, all years):** 451,650 reviews. Train 361,271 (0.7999), validation 45,158 (0.1000), test 45,221 (0.1001). Negative share 0.2155, 0.2155, and 0.2159, against 0.2155 overall. 0 products in more than one split. The largest product has 3,049 reviews, and the top 10 products hold 4.88% of all reviews.
+- **Options ruled out:**
+  - `GroupShuffleSplit` (keeps products together but doesn't balance classes)
+  - a random split by review (one product's reviews would end up on both sides, and test scores would look better than they should)
+- **Consequences:** The test split stays untouched until each model's final scoring. Validation is used for the threshold (D-009 item 11) and DistilBERT's checkpoint choice.
+
+
+## D-014: Baseline and Naive Bayes grid details
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Fills in:** D-009's open items for Naive Bayes (the `alpha` grid and `Pipeline(memory=...)` caching), plus details D-009 leaves open. D-009 stays in force. Written before the grid runs.
+- **Context:** D-009 item 6 sets a full Naive Bayes grid but not the `alpha` values. Item 9's one-standard-error rule needs a definition of "simpler" for Naive Bayes and a formula for the standard error. A one-fold measurement (scratch run, Dec 14, not saved in the repo) found that vectorizing takes nearly all the time: about 108 s at (1, 5) n-grams with `min_df=1` (25,756,771 features, peak 7.83 GB), against 1.7 to 3.1 s for the Naive Bayes fit and predict.
+- **Decision:**
+  1. **Majority baseline:** `DummyClassifier(strategy="most_frequent")`, scored with the same grouped 5-fold cross-validation and the same metrics as Naive Bayes.
+  2. **Metrics logged:** `f1_macro` (chooses the winner), `accuracy`, `precision_macro`, and `recall_macro`. The macro versions match the headline metric.
+  3. **`alpha` values:** 0.001, 0.01, 0.1, 1, and 10. Even steps on a log scale, with the default 1.0 in the middle. My judgment, no source. The grid is 2 classifiers × 4 `ngram_range` values × 2 `min_df` values × 5 `alpha` values = 80 settings, or 400 fits.
+  4. **Standard error:** the sample standard deviation (n − 1) of the five fold scores, divided by √5. `cv_results_["std_test_..."]` divides by n (checked in the 1.9.1 source), so I compute it from the `split0` to `split4` columns. My judgment: it's the usual standard error of a mean, and slightly more conservative.
+  5. **"Simpler" for the one-standard-error rule** (Hastie et al., *ESL* 2nd ed., §7.10, p. 244, checked Dec 14 in my copy of the PDF: "choose the most parsimonious model whose error is no more than one standard error above the error of the best model"): first a smaller maximum n-gram, then `min_df=5` over 1, then a larger `alpha` (more smoothing). MultinomialNB and ComplementNB aren't ranked. If both qualify at the simplest settings, I take the higher mean. My judgment.
+  6. **Caching:** `Pipeline(memory=...)` in a temporary folder, deleted after the search. In 1.9.1 the cache key is the vectorizer's settings plus the exact fold data (source checked Dec 14), so the 10 classifier and `alpha` settings that share a vectorizer setting and fold reuse one fit. That's 40 vectorizer fits instead of 400. Results don't change, only time.
+  7. **`n_jobs=2`:** two parallel fits at about 8 GB each stay under the roughly 16 GB the machine had free.
+  8. **Stopping point:** the search ends at the cross-validation pick. Refitting on the training split and tuning the threshold come with the shared evaluation code, because every model uses the same threshold method (my project plan).
+- **Options ruled out:**
+  - a feature cap (my project plan said 500,000, following Zhang et al. 2015. D-009 has none, and the largest setting fits in memory)
+  - vectorizing by hand outside `GridSearchCV` (faster to write, but it leaves the pipeline Lisa recommended and makes leakage easier)
+- **Consequences:** The report lists the grid, the standard-error formula, and the simplicity order.
+
+## D-015: DistilBERT input: title and text join, and the token-length rule
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Fills in:** D-009 item 12's open DistilBERT separator, and the max-length check in my project plan. Written before the token lengths are counted.
+- **Context:** DistilBERT reads at most 512 tokens, and the tokenizer adds `[CLS]` and `[SEP]`, so each review counts as its tokens + 2 (transformers 5.19.0, checked Dec 14 in the devcontainer). Longer reviews get cut off (truncated). One epoch on the training split takes about 7, 10, or 21 minutes at 128, 256, or 512 tokens (`data_checks/outputs/11_distilbert_speed.txt`). Token lengths come from the training split only, a no-peeking rule from my project plan.
+- **Decision:**
+  1. **Join:** title + a single space + text, the same string Naive Bayes and logistic regression see (D-009 item 12). Every model gets the same input. The model can't tell where the title ends, which doesn't matter: a title carries no more signal than the body. My judgment.
+  2. **Which reviews:** the whole training split (361,271 reviews, D-013), not a sample. Validation and test aren't counted.
+  3. **What gets reported:** token counts including the 2 special tokens, at the 50th, 90th, 95th, and 99th percentiles, and the share of reviews that fit in 128, 256, and 512 tokens, overall and by label.
+  4. **Rule:** `max_length` is the smallest of 128, 256, and 512 that fits at least 95% of training reviews. Those three lengths have measured speeds, and 95% keeps truncation rare. My judgment, no source.
+  5. **Which part of a long review to keep (leaning, settled with the DistilBERT script):** the start. People tend to vent or praise up front, and the title sits at the start too. My judgment. Published work (checked Dec 14): Sun et al. 2019 (arXiv 1905.05583 v3, §5.3.1, Table 2) found head+tail (first 128 + last 382 tokens) best on IMDb and Sogou, but on IMDb it beat tail-only by 0.02 points and head-only by 0.21, in single runs, with 12.69% of IMDb reviews over 512 tokens. So I keep the start if at most about 5% of training reviews get cut, and I revisit head+tail if more do.
+- **Options ruled out:**
+  - title and text as a sentence pair (ruled out in D-009)
+  - a training-split sample (that sample came from the earlier two-person plan, and the whole split gives exact counts)
+  - lengths other than 128, 256, and 512 (no measured speed)
+- **Consequences:** The by-label shares go in the report. If negative reviews get truncated much more often, the error analysis and the length-thirds scores check for it.
+
+## D-016: Logistic regression search details
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Fills in:** D-009's open items for logistic regression (`max_iter`, the simplicity order, and caching), plus how to run the search. D-009 stays in force. Written before the search runs.
+- **Context:** Scratch measurements on fold 0 of the tuning folds (Dec 14, devcontainer, no held-out scores, not saved in the repo). The slowest setting in the space ((1, 5) n-grams, `min_df=1`, TF-IDF, separate title and text, `C=1e4`) made 24,774,303 features, took 94.6 s to vectorize and 416.6 s to fit (77 iterations), and peaked at 11.79 GB. A middle setting (separate, TF-IDF, (1, 2), `min_df=1`, `C=762.5`) took 12.8 s and 10.1 s (42 iterations) and peaked at 1.81 GB. Of the 60 settings the search draws with seed 345, 8 are this heavy ((1, 5) with `min_df=1`, counted with the notebook's parameter names, which set the draw order). From these two points, the whole search takes roughly 6 to 10 hours one fit at a time, against D-009's 1 to 2 hour estimate. That's an estimate, not a measured total. The host had about 19 GB free. Also, a `ConvergenceWarning` raised in a parallel worker didn't reach the main process, so D-009 item 7's "logged, not hidden" can't rely on warnings.
+- **Decision:**
+  1. **`n_jobs=1`.** Two heavy fits at once need about 24 GB, more than the 19 GB free, and one worker running out of memory would end the whole search. I run it overnight.
+  2. **`max_iter=1000`.** About 10 times the most iterations I've seen (103, a unigram fit at `C=1e4` in `data_checks/outputs/08_fit_timing.txt`). My judgment.
+  3. **Iterations get recorded, not just warned about.** A scorer returns each fold's lbfgs iteration count (`n_iter_`), so `cv_results_` keeps it next to the scores. After the search I print how many folds hit `max_iter`. In the scratch test, `max_iter=2` recorded `[2 2]` under `n_jobs=2`.
+  4. **Representation is tied across title and text.** In the separate layout, both columns get the same representation, `ngram_range`, and `min_df`, each with its own vocabulary. The search samples from 24 prebuilt vectorizer settings per layout (3 representations × 4 `ngram_range` values × 2 `min_df` values), so it never pairs, say, counts on the title with TF-IDF on the text. D-009 never meant to search those mixes.
+  5. **"Simpler" for the one-standard-error rule** (*ESL* §7.10, p. 244, as in D-014): first a smaller maximum n-gram, then `min_df=5` over 1, then joined over separate (one vocabulary instead of two), then a smaller `C` (stronger regularization). Representation and `class_weight` aren't ranked. If several settings tie on everything ranked, I take the higher mean. My judgment, extending D-014's order. The standard error is the same as D-014 item 4.
+  6. **Seed:** `random_state=345`, the same as the split seed.
+  7. **No caching.** Few of the 60 settings share a vectorizer setting, so `Pipeline(memory=...)` would save little time and write large cached matrices to disk. My judgment, not measured.
+  8. **Stopping point:** the same as D-014 item 8. The search ends at the cross-validation pick.
+- **Options ruled out:**
+  - `n_jobs=2` (risk of running out of memory, above)
+  - sampling title and text representations independently (mixes D-009 didn't intend)
+  - cutting the space to save time (the run fits in one night)
+- **Consequences:** Before the run, the notebook frees cell 24's token lists to give the search more memory. The report states `n_iter`, the seed, `max_iter`, and the number of folds that hit it.
