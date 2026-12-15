@@ -584,3 +584,21 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - intervals for ROC-AUC (it's a secondary check, and macro-F1 is the headline)
   - choosing the reported seed by test score (D-029 item 7)
 - **Consequences:** The headline table has 4 model rows and 2 reference rows. The next cell (paired bootstrap and McNemar) reuses this cell's draws.
+
+## D-032: The paired comparisons
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written after the headline cell (D-031) and before any paired difference or McNemar count was computed.
+- **Context:** The report compares two steps only: Naive Bayes vs. logistic regression, and logistic regression vs. DistilBERT. The headline cell (notebook cell [43]) already scores every model on the same 1,000 draws of test products. Dror et al. 2018 (§3.2.2, pp. 1386 to 1387) describe McNemar's test for "paired nominal observations (binary labels)" and the paired bootstrap. They also warn (§5, pp. 1389 to 1390) that these tests assume "independent and identically distributed" samples, which "is rarely true in NLP setups." My reviews are grouped by product, so that warning applies here.
+- **Decision:**
+  1. **Two comparisons:** Naive Bayes vs. logistic regression, and logistic regression vs. DistilBERT seed 345 (D-029 item 7). All predictions use each model's tuned cutoff (D-025 item 3).
+  2. **Main test, the paired product bootstrap:** for each of the headline cell's 1,000 draws, the second model's macro-F1 minus the first's. I report the observed gap, the 2.5th to 97.5th percentiles of the 1,000 differences, and the share of draws where the second model doesn't beat the first.
+  3. **Reading rule, fixed now:** a gap holds up if its 95% paired interval excludes 0. With two comparisons, I also check the 1.25th to 98.75th percentiles (a Bonferroni correction for 2 tests). If the two readings disagree, the report says so.
+  4. **McNemar's test, secondary:** the exact form, a two-sided binomial test on the reviews where exactly one model is right (`scipy.stats.binomtest`, p = 0.5). Dror et al. call McNemar's test a special case of the sign test, and the exact form needs no large-sample approximation. I report both disagreement counts and the p-value, and print p-values below 0.0001 as "< 0.0001".
+  5. **McNemar's limits, stated beside it:** it treats every review as independent, and it tests the error rate, not macro-F1. The paired bootstrap handles both, which is why it's the main test.
+  6. **Nothing feeds back.** No model, cutoff, or seed changes after this cell runs.
+- **Options ruled out:**
+  - all six model pairs (the report's argument needs only the two steps)
+  - McNemar's chi-squared form (with this many disagreements it should give nearly the same answer, but the exact form needs no approximation)
+  - a review-level bootstrap (reviews of one product aren't independent, which is the reason for the product-level intervals in D-031)
+- **Consequences:** The results section gets one small table with two rows, and the limits section repeats McNemar's independence assumption.
