@@ -677,3 +677,20 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - river's inequalities (the paper is the source, and river's docs also write ≥)
   - resetting after a drift (it would only matter for a second drift, and D-019 asks about the first)
 - **Consequences:** The DDM cell reports, for each run: the warning point and drift point (review number, date, and quarter), plus any earlier warning that dropped back, and D-019's outcome.
+
+## D-037: Replaces D-036 item 1's start: DDM starts from the through-2015 out-of-fold stream
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written after the D-036 scratch run, before any other DDM rule was run.
+- **Context:** Under D-036, both DDM runs reached the drift level in early 2016. The error run set p_min = 0.0154 and s_min = 0.0153 at review 65 (1 error in 65) and drifted at review 68 (3 errors in 68, a rate of 0.0441), while the 2016Q1 error rate was 0.0265, below the through-2015 out-of-fold rate (0.0397). The uncertain run failed the same way at review 954. Gama et al. 2004 (p. 289) assume a learner whose error falls as it sees more examples, so p_min keeps tracking a better model. My model is frozen, so its p_min came from the luckiest early stretch of 30 to 65 reviews. The per-quarter rates do rise (errors from 0.0265 in 2016Q1 to 0.06 to 0.07 in 2022), so the question has an answer the D-036 setup can't reach.
+- **Decision:**
+  1. **One stream per run:** the 59,916 through-2015 out-of-fold reviews (D-017 item 4), then the 266,074 unseen-product reviews from 2016 on, in the order D-036 item 4 sets. A review counts as an error if it's wrong at the frozen threshold, and as uncertain if its confidence is below the uncertainty cutoff, in both parts.
+  2. **The minimum starts after the out-of-fold part.** D-036 item 1 waits for 30 reviews. Here p_min and s_min first get set at the first 2016 review, from the running rate over all the out-of-fold reviews plus that one review, and update after that by the paper's rule. The warning and drift levels are checked from the first 2016 review on. At that point s_i is about 0.0008, so a short lucky stretch can't set the bar.
+  3. **Order of the out-of-fold part doesn't matter.** Nothing is checked or updated inside it, and the running rate at its end is the same in any order.
+  4. **D-036 items 2 to 5 stay:** the warning point is the start of the unbroken warning streak before the first drift, DDM stops at the first drift, and the checks stay. Review numbers in the report count from Jan 1, 2016.
+  5. **The report shows the D-036 result too,** as the reason for this change, with its numbers.
+- **Options ruled out:**
+  - a longer warm-up inside 2016, like 1,000 reviews (the number would be arbitrary, and 2016's rate would still be noisy)
+  - keeping D-036 as it ran (it answers nothing about the drop the per-quarter table shows)
+  - trying several rules and keeping the one that reads best (the choosing after the fact D-019 was written to prevent)
+- **Consequences:** Both runs start from the same base rate (0.0397, by D-019 item 4's cutoff). The running rate carries 59,916 reviews from before 2016, so DDM reacts more slowly than it would on 2016 data alone. The report says so next to the warning dates.
