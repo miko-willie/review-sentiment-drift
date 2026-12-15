@@ -437,3 +437,19 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - keeping the count in the scratch check only (a reader couldn't check it)
   - moving the cell after the final scoring (the count describes the split, so it belongs with the split checks, and it shows nothing new)
 - **Consequences:** The limits section cites this cell's count. After the final scoring, the author check uses the same lookup to compare test reviews from seen and unseen authors.
+
+## D-024: Joined vs. separate title and text, a controlled swap
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before the swap runs.
+- **Context:** Lisa's Nov 11 feedback asked me to decide whether to join title and text or vectorize them separately, "or run the choice as an experiment." D-009 put both layouts in the search, and the one-standard-error pick (D-016) keeps them separate. In the random search, though, joined and separate settings also differ in their other settings, so comparing their scores mixes the layout's effect with everything else.
+- **Decision:**
+  1. Take the one-standard-error pick and change only the layout. The joined pipeline gets a copy of the pick's vectorizer (same representation, n-grams, and `min_df`) and the same `C`, class weight, and `max_iter`.
+  2. Score it on the same 5 tuning folds, with macro-F1 and the iteration count (5 fits). The separate scores come from the search's saved results.
+  3. Report each fold's two scores, the difference (joined minus separate), the mean difference, and how many folds favor each layout.
+  4. No significance test and no interval. The 5 folds share most of their training data, so the fold scores aren't independent ([Bengio & Grandvalet 2004](https://www.jmlr.org/papers/v5/grandvalet04a.html), §2.3). I report the size and direction only.
+  5. The pick stays separate, whatever the swap shows. The one-standard-error rule already chose it, and switching after seeing this comparison would be post hoc tuning.
+- **Options ruled out:**
+  - comparing the best joined and best separate settings from the search (they differ in other settings too)
+  - scoring the swap on the test split (test stays untouched until the final scoring)
+- **Consequences:** Section 7 reports the fold table as the answer to Lisa's question.
