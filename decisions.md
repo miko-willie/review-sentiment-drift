@@ -526,3 +526,23 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - editing D-027's text in place (the decisions file keeps its history)
   - lowering the cutoff so "pain" counts (changing the rule to fit one word is the selection D-027 rules out)
 - **Consequences:** None for the test scoring. The check runs as D-027 says.
+
+## D-029: DistilBERT's training recipe
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any DistilBERT run on review data.
+- **Context:** D-015 fixes DistilBERT's input. D-008 puts training in `scripts/train_distilbert.py`, which writes JSON to `results/distilbert/`. The plan (`project_direction_v5.md`, DistilBERT row) names learning rates 2e-5, 3e-5, and 5e-5, a weighted vs. unweighted loss comparison on a 100K training sample, epochs from a pilot, the best checkpoint by validation macro-F1, and 3 seeds on the full training split. The rest of the recipe isn't decided yet.
+- **Decision:**
+  1. **Model and input:** `distilbert-base-uncased`, `max_length` 256 (cell [24], D-015 item 4), keep the start, and pad each batch only to its longest review.
+  2. **Optimizer:** AdamW, batch size 32, weight decay 0.1, a linear warmup over the first 6% of steps, then linear decay to 0. Mixed precision (bf16). Batch 32 is in Devlin et al.'s A.3 range, and it's the size data check 11 timed. The schedule and weight decay follow Liu et al. 2019 (RoBERTa, Appendix C, Table 10, GLUE column, and §5.1), a recipe for fine-tuning RoBERTa-large, not DistilBERT. The report says so.
+  3. **Tuning sample:** 100,000 training reviews, sampled within each class to keep the training split's class ratio, seed 345. Validation scores every tuning run. Test stays out.
+  4. **Tuning grid with the pilot built in:** 3 learning rates × 2 losses (unweighted, and class-weighted with `balanced` weights from the sample, as `class_weight="balanced"` computes them), 4 epochs each. Devlin et al. A.3 tops out at 4. Validation macro-F1 at 0.5 is scored after every epoch. The winner is the learning rate, loss, and epoch count with the highest score. At 0.5 matches how the search scored logistic regression. A tie goes to the fewer epochs, then the smaller learning rate.
+  5. **Final runs:** the winning learning rate and loss, trained on the full training split for the winning number of epochs, with seeds 345, 346, and 347. Each run keeps the epoch with the best validation macro-F1.
+  6. **Saved outputs:** for each final seed, validation and test P(positive) rounded to 6 decimals, in the split file's row order, plus per-epoch validation scores and run times. Tuning runs save validation scores only. The script writes test probabilities without scoring them. The notebook scores test once every model is final.
+  7. **Thresholds and analysis seed:** each seed's cutoff comes from D-025's rule. Error analysis, McNemar's test, and the D-027 check use the seed with the median validation macro-F1 (outline §9).
+  8. **Reproducibility:** seeds fixed for Python, NumPy, and PyTorch. GPU kernels aren't bit-for-bit deterministic, so reruns can differ slightly. The README says so.
+- **Options ruled out:**
+  - a separate pilot before the grid (each 4-epoch tuning run already shows how the score changes by epoch)
+  - tuning on the full training split (6 runs × 4 epochs at about 10 minutes per epoch, data check 11, is about 4 hours for tuning alone)
+  - choosing anything with test scores
+- **Consequences:** Validation picks the learning rate, loss, epochs, checkpoint, and cutoff, so validation scores flatter DistilBERT a little (as D-009 already notes). Only the test score is unbiased.
