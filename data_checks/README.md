@@ -12,6 +12,7 @@ Data file: `data/Health_and_Personal_Care.jsonl.gz` (SHA-256 `e2aa4fb0231318feb6
 | `10_score_handcheck.py` | Scores my blind hand-check marks against the detector (D-012). | `outputs/10_score_handcheck.txt` (prints detector labels, no review text) |
 | `11_distilbert_speed.py` | Times DistilBERT training and prediction on my GPU with made-up token IDs. Reads no review data. | `outputs/11_distilbert_speed.txt` |
 | `12_cue_conflict_options.py` | Refits the logistic regression pick on the training split and compares ways to pick cue-conflict words: its strongest weights, review words shared with the product's title, and words common in the other class (D-027). Reads training reviews and product titles only, and prints no scores. | `outputs/12_cue_conflict_options.txt` |
+| `13_c_neighbors.py` | Lists the logistic regression search settings that share the pick's features, and those with `C` within a factor of 5 of the pick's, with what else differs (D-026). Reads only the saved cross-validation results. | `outputs/13_c_neighbors.txt` |
 
 Notes:
 
