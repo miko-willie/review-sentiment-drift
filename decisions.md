@@ -409,3 +409,17 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - a deletion check for logistic regression (its contributions add up to its output exactly, so there's nothing to check)
   - LIME and Shapley sampling (Atanasova et al. 2020 found them much slower, and their gradient methods did best)
 - **Consequences:** `captum` goes in `requirements.txt` with the word-importance code. The report states the baseline, the steps, how many reviews missed the 5% check, and the deletion result next to the examples.
+
+## D-022: Adds to D-006: the per-year negative share reads labels from after 2015
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15)
+- **Context:** D-005 item 2 calls for the negative share per year on training + validation reviews. The bonus model gets scored on 2016+ training + validation reviews (D-018), so this table shows the label mix of the bonus's scoring years. D-002 keeps me from looking past 2015, so the future can't shape the bonus's design. I first saw the table in a scratch test of the notebook cell on Dec 15, before the cell went into the notebook.
+- **Decision:** The report states:
+  - On Dec 15, I printed the negative share for each year from 2001 to 2023, on the 406,429 training + validation reviews. It reads labels from after 2015. It includes no test reviews.
+  - D-005 planned this table before any count ran. D-017, D-018, and D-019 fixed the bonus model's data, tuning, frozen threshold, scoring pool, and "warns before" rule on Dec 14, before I saw it. No bonus model existed yet, so the table shows class counts, not model scores.
+  - The share fell to 0.1541 in 2015 and rose to a high of 0.2774 in 2022 (the cell after the split summary). Knowing that could color how I read the bonus results. Any change to a bonus rule from here on is post hoc and follows D-005 item 3: I label it, run it on all years, and report results with and without it.
+- **Options ruled out:**
+  - dropping the cell (it wouldn't undo the look, and the bonus section needs the table as a rival explanation, per D-019's consequences)
+  - leaving it out of the disclosures (I broke D-002's rule on purpose, and a reader should know when and why)
+- **Consequences:** This goes in the report's limits section with D-006. The bonus section reports the per-year share next to its per-quarter scores (D-019).
