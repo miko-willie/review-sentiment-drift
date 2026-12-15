@@ -737,3 +737,24 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - one random generator shared across both cells (rerunning one cell would change the other's draws)
   - ranking weights by size times how often the feature appears (it mixes two questions, and the plain weight is what the model stores)
 - **Consequences:** the report states the word definition, the rounding, and the 256-token rule next to the deletion result, and shows both decision points next to the examples.
+
+## D-040: Adds to D-006: titles that name a star rating
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written after the test scoring and the bonus were final, so nothing here changes a model, a cutoff, or a frozen bonus rule.
+- **Context:** The strongest weight in figure 4 is `title: two stars` (−21.54), and `title: one star` is in the top 15 too. To check it, I counted training reviews whose whole title names a star rating, across all years. That read titles and labels after 2015, outside D-002's through-2015 rule for exploration, so it's disclosed here. On the training split:
+  - 47,502 reviews (13.15%) have a title of "one star", "two stars", "four stars", or "five stars". The labels follow the title almost exactly: 16 of 33,884 "five stars" reviews are negative, and 6 of 2,531 "two stars" reviews are positive.
+  - These titles appear almost only from 2014 to 2018 (23.9% of 2014's training reviews, 34.9% of 2015's, and 23.0% of 2018's). Before 2014 they're under 0.3% of each year, and from 2019 on about 0.01%.
+  - So part of every model's test score may come from reviews whose title restates the rating. The bonus model learned this cue on reviews through 2015, and the cue nearly disappears in 2019, around when its per-quarter macro-F1 drops and both DDM runs warn (Nov 2018). That's a rival explanation to a change in how people write, and it's timing only.
+- **Decision:**
+  1. **A star-name title** is a title that, stripped and lowercased, is exactly "one star", "two stars", "three stars", "four stars", or "five stars". Titles that only contain these words don't count.
+  2. **Per year, on train + validation:** the count and share of star-name titles (like D-022's per-year negative share), and on training only, how often the title's stars agree with the label.
+  3. **On test:** each core model's macro-F1 at its tuned cutoff on star-name-title reviews and on the rest, with product-level intervals from the headline cell's draws (cell [43]), and the share of test reviews with a star-name title.
+  4. **On the bonus:** the per-quarter macro-F1 for unseen products recomputed without star-name-title reviews, next to the original line. If the drop after 2018Q3 mostly goes away, the cue's disappearance explains much of it. If it stays, it doesn't. Either way it's described as timing, not proven cause.
+  5. **Nothing gets refit or rescored for the headline.** The models, cutoffs, headline table, and D-019 outcome stay as they are. These numbers sit next to them as a check.
+  6. **Where the titles come from stays unverified.** They may be titles Amazon filled in from the star rating, but I have no source for that. The report says only what the data shows unless I find one.
+- **Options ruled out:**
+  - dropping star-name-title reviews and retraining (it would change the models after the test scoring, which D-006 rules out)
+  - leaving it out of the report (it bears on both the headline and the bonus)
+  - counting titles that contain the words anywhere ("five stars, works great") (a looser rule needs its own checks, and the exact rule already covers 13% of training)
+- **Consequences:** one new cell after figure 4. Section 14 (Limits) discloses the post-2015 read. Sections 9 and 12 cite the with/without numbers next to the headline and the bonus.
