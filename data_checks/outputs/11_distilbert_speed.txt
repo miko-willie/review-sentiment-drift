@@ -1,0 +1,4 @@
+GPU: AMD Radeon RX 9070 XT
+length 128: train    882 reviews/s | predict   5335 reviews/s | peak GPU GB 2.0
+length 256: train    584 reviews/s | predict   2864 reviews/s | peak GPU GB 2.8
+length 512: train    288 reviews/s | predict   1336 reviews/s | peak GPU GB 4.5

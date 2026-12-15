@@ -1,0 +1,10 @@
+cleaned reviews through 2015: 64905
+checked by the detector (3+ words): 64788
+flagged as not English: 1215
+top labels among flagged: {'__label__nld': 261, '__label__srd': 215, '__label__jpn': 118, '__label__lim': 91, '__label__lvs': 78, '__label__nds': 47, '__label__wes': 31, '__label__spa': 27, '__label__slv': 23, '__label__pol': 21, '__label__ilo': 21, '__label__dan': 19, '__label__zho': 15, '__label__uzn': 13, '__label__swe': 12}
+sample by group and length band:
+length_band  3-5  6-20  21+
+group                      
+flagged       37    33   30
+not flagged   33    33   34
+wrote 200 rows to /work/data/handcheck
