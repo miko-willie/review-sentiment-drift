@@ -660,3 +660,20 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - ROC-AUC without intervals (D-019 item 2 asks for intervals on each quarter's numbers)
   - the "received this" recount on test reviews (the bonus never touches test)
 - **Consequences:** The per-quarter cell prints a table per product group and draws figure 7. A second cell recounts "received this" and draws figure 6.
+
+## D-036: Adds to D-019: the DDM details
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before DDM runs on any post-2015 review.
+- **Context:** D-019 items 3 to 5 set what DDM (the Drift Detection Method, Gama et al. 2004) watches and how "warns before" gets judged. They leave four details open: the exact inequalities, which point counts as a run's warning point when the warning level comes and goes, what happens after a drift, and how I check my code without `river`. I checked the rule against the paper's section 3 (p. 289, read Dec 15). river's DDM code (`river/drift/binary/ddm.py`) differs from the paper in its inequalities, so I follow the paper.
+- **Decision:**
+  1. **The rule, as the paper states it (p. 289).** After each review i, p_i is the running error (or uncertain) rate and s_i = sqrt(p_i(1 − p_i)/i). Once i > 30 (the paper's condition for the normal approximation), p_min and s_min update when p_i + s_i is lower than p_min + s_min. The warning level is reached if p_i + s_i ≥ p_min + 2·s_min, and the drift level if p_i + s_i ≥ p_min + 3·s_min. river's code uses ≤ for the update and > for the levels. The scratch test counts how often exact ties happen, to show whether that difference matters here.
+  2. **A run's warning point** is the review where the warning level started, without dropping back, before the run first reached the drift level. That's the paper's k_w, where its new context starts (p. 289). The paper treats a warning followed by a decrease as a false alarm, so a warning that drops back before any drift doesn't count. The report lists the first such warning too.
+  3. **One detection per run.** The model stays frozen (D-017), so the question is when errors first rose. DDM stops at the first drift and doesn't reset.
+  4. **The stream:** the unseen-product reviews scored in the per-quarter cell (2016Q1 to 2023Q2), in time order, ties broken by `review_id` (D-019 item 3).
+  5. **Checks without `river`:** a short hand-worked stream where I compute each step on paper, and a synthetic stream with a known change (5% errors, then 20%), where the warning has to come after the change.
+- **Options ruled out:**
+  - first warning, even if it drops back (the paper treats those as false alarms)
+  - river's inequalities (the paper is the source, and river's docs also write ≥)
+  - resetting after a drift (it would only matter for a second drift, and D-019 asks about the first)
+- **Consequences:** The DDM cell reports, for each run: the warning point and drift point (review number, date, and quarter), plus any earlier warning that dropped back, and D-019's outcome.
