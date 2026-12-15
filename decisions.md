@@ -694,3 +694,23 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - keeping D-036 as it ran (it answers nothing about the drop the per-quarter table shows)
   - trying several rules and keeping the one that reads best (the choosing after the fact D-019 was written to prevent)
 - **Consequences:** Both runs start from the same base rate (0.0397, by D-019 item 4's cutoff). The running rate carries 59,916 reviews from before 2016, so DDM reacts more slowly than it would on 2016 data alone. The report says so next to the warning dates.
+
+## D-038: Adds to D-020: how the error sheet is kept and counted
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before the sampling cell runs, so no error in the sample has been seen.
+- **Context:** D-020 fixes the sample and the tags. It leaves three things open:
+  - Item 5 allows an optional second tag, but item 7 reports counts "out of 40", which only adds up if each review counts once.
+  - Item 3 lets a review both models got wrong be drawn for both, but nothing says how the report shows that.
+  - D-020 doesn't say where my tags go or how the notebook reads them back.
+- **Decision:**
+  1. **Two files from the sampling cell, both in the git-ignored `data/` folder.** `data/error_sheet.csv` holds one row per sampled review: `review_id`, its DistilBERT token count, the true label, the title, the text, and empty `main_tag`, `second_tag`, and `notes` columns. `data/error_key.csv` holds `review_id` and one yes/no column per model saying which samples include the review. The sheet doesn't name a model, and the sampling cell prints counts only, no review text.
+  2. **I tag in a copy, `data/error_tags.csv`.** That way rerunning the sampling cell can't overwrite my tags. The sampling cell writes the same sheet on every run, because the seed fixes the draw.
+  3. **Main tags give the counts.** Each model's main-tag counts add up to 40. Second tags get their own count per model, and the report keeps them apart from the main counts.
+  4. **The counting cell checks the tags before it counts.** It checks that every row has a main tag from D-020's list (or a tag marked as added under D-020 item 6), that the second tag, if present, comes from the same list and differs from the main tag, and that the review IDs match the key exactly. It stops with an error if any check fails.
+  5. **Shared reviews:** the report says how many reviews both samples share, next to the counts. A shared review counts once for each model, as D-020 item 3 says.
+- **Options ruled out:**
+  - counting main and second tags together (a model's counts would go over 40, and a review with two tags would weigh double)
+  - tagging in the sheet the cell writes (a rerun would wipe the tags)
+  - dropping shared reviews from one model's sample (it would change D-020's draw after the fact)
+- **Consequences:** The counts by tag come from `data/error_tags.csv` and `data/error_key.csv`, so the counting cell can't run until the tagging is done. Neither file goes in the repo (D-008), because both quote or point to reviews.
