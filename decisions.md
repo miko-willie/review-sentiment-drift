@@ -564,3 +564,23 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - confusion matrices at both cutoffs (the reports already show 0.5)
   - leaving `zero_division` at `"warn"` (same numbers, plus a warning in the output)
 - **Consequences:** The report's results section shows 7 reports (majority 1, Naive Bayes 2, logistic regression 2, DistilBERT seed 345 2) and 4 confusion matrices.
+
+## D-031: The headline table and figure 1
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written after the first test cell (D-030) and before any interval, ROC-AUC, or seed 346 and 347 test score was computed.
+- **Context:** The outline's results section puts each model's test macro-F1 in a headline table and in figure 1, with product-level bootstrap intervals, ROC-AUC, the tuning budget, DistilBERT's 3-seed mean and spread, and Lisa's two Canvas baselines as reference points. D-029 item 7 fixes seed 345 as the seed to analyze. The details below aren't fixed anywhere yet.
+- **Decision:**
+  1. **Headline score:** test macro-F1 at each model's tuned cutoff (D-025 item 3). Macro-F1 at 0.5 sits in its own column.
+  2. **Intervals:** the same method as D-025 item 1, on test: 1,000 draws of whole test products with replacement, seed 345, 2.5th to 97.5th percentiles. Every model uses the same draws, so the paired comparisons in the next cell can reuse them.
+  3. **ROC-AUC:** `roc_auc_score` on each model's test P(positive), with no interval. It checks whether the ranking holds without a cutoff. The majority baseline gives every review the same probability, so its ROC-AUC is 0.5.
+  4. **DistilBERT's seeds:** seeds 346 and 347 get scored on test at their own tuned cutoffs (notebook cell [40]). The table shows seed 345's row, plus the mean and the range (lowest to highest) of the 3 seeds. I use the range, not a standard deviation, because a standard deviation from 3 values says little. That's my judgment.
+  5. **Tuning budget column:** majority, none. Naive Bayes, 80 settings × 5 folds on 406,429 reviews. Logistic regression, 60 settings × 5 folds on 406,429 reviews. DistilBERT, 6 runs × 4 epochs on a 100,000-review sample, then 3 seeds on the 361,271 training reviews.
+  6. **Lisa's baselines:** two reference rows under the models, with only their macro-F1 (0.8909 basic, 0.9479 advanced) and the note "different test set, 91,435 reviews". I don't rank my models against them.
+  7. **Figure 1:** each model's test macro-F1 as a dot with its interval as a line, on an axis zoomed to the models' range. Lisa's two baselines are dashed reference lines labeled "different test set". The majority baseline (0.4395) stays in the table and the caption, off the zoomed axis. The title says what the figure shows, not a conclusion.
+  8. **Nothing feeds back.** No model, cutoff, or seed changes after this cell runs.
+- **Options ruled out:**
+  - horizontal bars, as the outline first planned (a bar has to start at 0 to be honest, and at full scale the gaps between 0.93 and 0.97 disappear. A dot with an interval can use a zoomed axis.)
+  - intervals for ROC-AUC (it's a secondary check, and macro-F1 is the headline)
+  - choosing the reported seed by test score (D-029 item 7)
+- **Consequences:** The headline table has 4 model rows and 2 reference rows. The next cell (paired bootstrap and McNemar) reuses this cell's draws.
