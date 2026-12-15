@@ -623,3 +623,21 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - error rate as the score here (unlike the cue-conflict groups, these groups hold both classes, so macro-F1 works and matches the headline)
   - comparing seen-author reviews with the whole test set (93% of test reviews have unseen authors, so the comparison would show almost nothing)
 - **Consequences:** At 256 tokens, cell [24] shows 1.5% of training reviews get truncated, so nearly all truncated test reviews fall in the long third, but most of the long third isn't truncated. The report says that next to the long-third result.
+
+## D-034: Fills in D-017 and D-019: the bonus model's threshold ties, confidence, uncertainty cutoff, and last quarter
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any post-2015 label is read for scoring.
+- **Fills in:** D-017 item 4 (no tie rule for the frozen threshold), D-019 items 1 and 4 (how confidence and the uncertainty cutoff work when the threshold isn't 0.5), and D-018 item 4 (which quarter is the last full one). The bonus data cell shows the latest review is dated Sep 11, 2023.
+- **Decision:**
+  1. **Threshold ties:** D-025's rule. The candidates are the distinct out-of-fold probabilities, and a tie goes to the cutoff closest to 0.5 (the same code as notebook cell [37]).
+  2. **Confidence:** the probability of the class the model chose at the frozen threshold: P(positive) when it predicts positive, 1 − P(positive) when it predicts negative. When the threshold isn't 0.5, a prediction near the threshold can have a confidence below 0.5. I keep that as is, since it marks exactly the reviews the model is least sure of.
+  3. **Uncertainty cutoff:** a review is uncertain when its confidence is below the cutoff. The candidates are the distinct out-of-fold confidences. I take the one whose uncertain share is closest to the out-of-fold error rate, and the lower cutoff if two are equally close. Ties in the confidences mean the two rates can't always match exactly. The notebook prints both.
+  4. **ECE bins:** 10 equal-width bins over [0, 1] (D-019 item 1), so the bins stay the same whatever the threshold. Bins below the lowest confidence stay empty and add nothing. Unverified against Ovadia et al. 2019's exact binning until I read the paper before the per-quarter cell.
+  5. **Last full quarter:** the quarter that holds the latest review is dropped, because the data stops partway through it. With the latest review on Sep 11, 2023, the quarters run 2016Q1 to 2023Q2.
+  6. **No layout swap for the bonus model.** D-024's swap was a one-time answer to Lisa's question about the core model. The bonus pick stays the one-standard-error pick.
+- **Options ruled out:**
+  - confidence as max(P, 1 − P) (it ignores the frozen threshold, so it can call a review confident in a class the model didn't choose)
+  - ECE bins over [0.5, 1] (they only fit a threshold of 0.5)
+  - keeping 2023Q3 (about two and a half months of data, cut off mid-quarter)
+- **Consequences:** The bonus pick cell prints the threshold, the uncertainty cutoff, and both rates. The per-quarter cell uses 2016Q1 to 2023Q2.
