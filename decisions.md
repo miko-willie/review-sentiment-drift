@@ -546,3 +546,21 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - tuning on the full training split (6 runs × 4 epochs at about 10 minutes per epoch, data check 11, is about 4 hours for tuning alone)
   - choosing anything with test scores
 - **Consequences:** Validation picks the learning rate, loss, epochs, checkpoint, and cutoff, so validation scores flatter DistilBERT a little (as D-009 already notes). Only the test score is unbiased.
+
+## D-030: What the first test cell prints
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any test label was read.
+- **Context:** D-009 item 11 and D-025 item 3 ask for a `classification_report` at 0.5 and at the tuned cutoff for every model. D-029 item 7 puts the error analysis and the paired tests on DistilBERT's median-validation seed, which is 345 (notebook cell [40]). Some details of the first test cell aren't covered yet: the majority baseline, its 0/0 precision, how many DistilBERT seeds get full reports, and which cutoff the confusion matrices use. I fix them here so the test scores can't shape them.
+- **Decision:**
+  1. **Majority baseline:** `DummyClassifier(strategy="most_frequent")` fit on the training split. It gives every review the same P(positive), so a cutoff can't change its predictions. It gets one report, not two.
+  2. **`zero_division=0`:** the majority baseline never predicts negative, so its negative precision is 0/0. scikit-learn 1.9.1's default, `"warn"`, already acts as 0 and adds a warning. Setting 0 gives the same numbers without the warning, and it matches how cross-validation scored the baseline (cell [26], macro-F1 0.4396).
+  3. **DistilBERT:** full reports and the confusion matrix for seed 345 only. Seeds 346 and 347 get their test macro-F1 in the headline table, as the 3-seed mean and range.
+  4. **Reports:** `classification_report(digits=4)` with class names, at 0.5 and at each model's cutoff from `tuned_cutoffs`.
+  5. **Confusion matrices:** at the tuned cutoff only, since the headline uses it (D-025 item 3). Each cell shows the count and its share of the true class (`normalize="true"`). The 0.5 results are in the reports.
+  6. **Nothing feeds back.** No model, cutoff, or seed changes after this cell runs.
+- **Options ruled out:**
+  - full reports for all 3 seeds (seven extra reports, and D-029 item 7 already picks the seed to analyze)
+  - confusion matrices at both cutoffs (the reports already show 0.5)
+  - leaving `zero_division` at `"warn"` (same numbers, plus a warning in the output)
+- **Consequences:** The report's results section shows 7 reports (majority 1, Naive Bayes 2, logistic regression 2, DistilBERT seed 345 2) and 4 confusion matrices.
