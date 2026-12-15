@@ -602,3 +602,24 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - McNemar's chi-squared form (with this many disagreements it should give nearly the same answer, but the exact form needs no approximation)
   - a review-level bootstrap (reviews of one product aren't independent, which is the reason for the product-level intervals in D-031)
 - **Consequences:** The results section gets one small table with two rows, and the limits section repeats McNemar's independence assumption.
+
+## D-033: Length thirds and the author check on test
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written after the paired comparisons (D-032) and before any test review was scored by length or by author.
+- **Context:** The outline's results section asks for each model's macro-F1 by length third, with cut points from training, and for test reviews by unseen vs. seen author (D-023, notebook cell [33]). D-015's consequences say the length thirds check whether truncation hurts DistilBERT. D-027 already fixes the cue-conflict check, so this entry doesn't cover it.
+- **Decision:**
+  1. **Length measure:** DistilBERT tokens, counted the way notebook cell [24] counts them (title and text joined, no truncation, `[CLS]` and `[SEP]` included). The question is about truncation at 256 tokens, so the measure is the one DistilBERT truncates by.
+  2. **Cut points:** the 1/3 and 2/3 quantiles of `train_token_counts` (cell [24], training only). A test review goes in the short third at or below the first cut, the long third above the second, and the middle third otherwise. Token counts are whole numbers, so the thirds won't be exactly equal on test. The notebook prints each third's size and how many of its reviews DistilBERT truncated.
+  3. **Author groups:** unseen (the author has no training review) and seen (at least one), from cell [33]'s lookup. Each group's size, negative share, and median token count print beside its scores.
+  4. **Models and score:** Naive Bayes, logistic regression, and DistilBERT seed 345, at their tuned cutoffs. Macro-F1 in each group, with a product-level interval from the headline cell's 1,000 draws (notebook cell [43]), counting only the group's reviews in each drawn product. The majority baseline is left out, since its macro-F1 barely depends on the group.
+  5. **Gaps between groups:** long third minus short third, and seen minus unseen, for each model, with a 95% interval from the same draws. A gap holds up if its interval excludes 0.
+  6. **What a gap can't show:** the groups differ in more than length or authorship (class mix, product type, and how much a reviewer writes). A gap describes these test reviews. It doesn't show that length or overlap caused it. A match is phrased as "no sign of a difference, within an interval of" its width, not "no difference."
+  7. **Three cells:** length thirds, the author check, and the cue-conflict check (D-027) each get their own cell, heading, and commit. One scratch test covers all three.
+  8. **Nothing feeds back.** No model, cutoff, or seed changes after these cells run.
+- **Options ruled out:**
+  - word or character counts (they don't line up with where DistilBERT truncates)
+  - cut points from test lengths (D-015's rule: data-dependent settings come from training)
+  - error rate as the score here (unlike the cue-conflict groups, these groups hold both classes, so macro-F1 works and matches the headline)
+  - comparing seen-author reviews with the whole test set (93% of test reviews have unseen authors, so the comparison would show almost nothing)
+- **Consequences:** At 256 tokens, cell [24] shows 1.5% of training reviews get truncated, so nearly all truncated test reviews fall in the long third, but most of the long third isn't truncated. The report says that next to the long-third result.
