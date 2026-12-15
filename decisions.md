@@ -300,3 +300,19 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - sampling title and text representations independently (mixes D-009 didn't intend)
   - cutting the space to save time (the run fits in one night)
 - **Consequences:** Before the run, the notebook frees cell 24's token lists to give the search more memory. The report states `n_iter`, the seed, `max_iter`, and the number of folds that hit it.
+
+## D-017: The bonus model's data and tuning
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Context:** The bonus imitates a model deployed at the end of 2015 and watched as it ages (D-007). The core logistic regression's settings came from cross-validation on all years, so 2016 to 2023 reviews helped choose them. Reusing them would let later years shape a model that's meant to know nothing after 2015.
+- **Decision:**
+  1. **Training data:** labeled reviews through 2015 from the core training and validation splits. Never the test split.
+  2. **Tuning:** its own grouped search on that data, with the same space, `n_iter=60`, seed 345, folds (`StratifiedGroupKFold`, 5 folds, grouped by `parent_asin`), scoring, and one-standard-error rule as D-009 and D-016.
+  3. **Refit:** the chosen setting, fit on all of the through-2015 training data.
+  4. **Threshold, frozen:** the one that maximizes macro-F1 on out-of-fold predictions of the chosen setting (`cross_val_predict` on the same 5 folds). It stays fixed for every later quarter, because a deployed model wouldn't get later labels to retune it. Out-of-fold predictions come from the 5 fold models, not the refit, a small mismatch I accept. My judgment.
+- **Options ruled out:**
+  - reusing the core model's settings (later years helped pick them)
+  - training on the core training split only and scoring only the validation split (it shrinks both the training data and the scoring data, and products with no review through 2015 are just as unseen, D-018)
+  - tuning the threshold on later quarters (a deployed model wouldn't have those labels)
+- **Consequences:** The report states the bonus model's settings next to the core model's, and the threshold with where it came from.
