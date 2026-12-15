@@ -12,3 +12,6 @@ __pycache__/
 
 # Hugging Face model/dataset downloads
 .cache/
+
+# DistilBERT checkpoints, about 268 MB each (D-008)
+models/
