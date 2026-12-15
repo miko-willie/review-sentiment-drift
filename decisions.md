@@ -316,3 +316,18 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - training on the core training split only and scoring only the validation split (it shrinks both the training data and the scoring data, and products with no review through 2015 are just as unseen, D-018)
   - tuning the threshold on later quarters (a deployed model wouldn't have those labels)
 - **Consequences:** The report states the bonus model's settings next to the core model's, and the threshold with where it came from.
+
+## D-018: Which reviews the bonus model gets scored on
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14)
+- **Context:** A product's reviews share words (D-013). If the bonus model gets scored on later reviews of products it trained on, later quarters look easier than they should, and that hides the drift the bonus is looking for.
+- **Decision:**
+  1. **Scoring pool:** reviews from Jan 1, 2016 onward, from the core training and validation splits. Never the test split.
+  2. **Headline: unseen products.** Products with no review in the bonus model's training data (D-017 item 1), so no review of them dates from 2015 or earlier.
+  3. **Second view: seen products.** Products that do have a through-2015 training review. Comparing the two shows how much of any drop comes from new products, which is a rival explanation (a changing product mix).
+  4. **Quarters:** calendar quarters, from 2016 Q1 through the last full quarter in the data.
+- **Options ruled out:**
+  - scoring every later review together (it mixes seen and unseen products)
+  - per-quarter scores on "received this" reviews alone. `07` found 75 labeled "received this" reviews in all of 2018, across all products (`data_checks/outputs/07_flip_feasibility.txt`), so one quarter's unseen-product share would likely be too small to score. The yearly description stays (D-005 item 2).
+- **Consequences:** The notebook prints each quarter's review count for both groups, next to its scores.
