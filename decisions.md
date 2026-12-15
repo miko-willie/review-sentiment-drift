@@ -453,3 +453,18 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - comparing the best joined and best separate settings from the search (they differ in other settings too)
   - scoring the swap on the test split (test stays untouched until the final scoring)
 - **Consequences:** Section 7 reports the fold table as the answer to Lisa's question.
+
+## D-025: Validation checks and the threshold, for the refit models
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any refit model was scored.
+- **Context:** D-009 item 11 says the threshold gets tuned on validation after the refit, but not how. The refit models (D-009 item 10) trained on the training split only, so validation reviews are new to them (D-006). The cutoff is learned from data, so it comes from reviews the refit models never trained on (validation), never from test. Out-of-fold predictions on training would be stricter, but DistilBERT can't get them without 5 more training runs, and every model uses the same method.
+- **Decision:**
+  1. **Learning-curve check, informational only:** each refit model's validation macro-F1 at 0.5, with a product-level bootstrap interval (1,000 draws of validation products, seed 345, 2.5th to 97.5th percentiles), next to its CV mean from the search. *ESL* §7.10.1 (p. 243) warns that CV can overestimate the error when the learning curve is still steep. The picks don't change, whatever it shows.
+  2. **Threshold:** for each model, the cutoff on P(positive) that maximizes validation macro-F1. A review is predicted positive when P(positive) ≥ the cutoff. The candidates are every distinct value of that model's own validation P(positive). If several cutoffs tie, I take the one closest to 0.5. The same rule applies to Naive Bayes, logistic regression, and each DistilBERT seed.
+  3. **Reporting:** every model gets a `classification_report` at both 0.5 and its tuned cutoff (D-009 item 11). The headline uses the tuned cutoff.
+- **Options ruled out:**
+  - keeping 0.5 (Lipton et al. 2014 show 0.5 is generally not the F1-optimal threshold, for single-class F1)
+  - a fixed grid like 0.01 steps (if a model's probabilities bunch near 0 and 1, a fixed grid could skip the best cutoff. That's my reasoning, not checked on these models)
+  - tuning on the test split
+- **Consequences:** validation macro-F1 at the tuned cutoff is a little optimistic, because the cutoff was chosen on those same reviews. Only the test score is unbiased.
