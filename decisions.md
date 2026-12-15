@@ -512,3 +512,17 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - Conflict is defined by the label, so the conflict group's class mix differs from the rest's. The comparison between models still holds because every model is scored on the same groups. The direction-split results show each class on its own.
   - Product titles only hint at what a product is for. A word can be in a title without being the product's subject.
   - Section 1's claim widens from symptom words to words that name the product's subject, symptoms included.
+
+## D-028: Adds to D-027: the weight of "pain", and a better example
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15)
+- **Context:** D-027's context gives "pain" for a pain reliever as an example of a word its rule covers. Data check 12 (`data_checks/outputs/12_cue_conflict_options.txt`, training only) shows the refit model gives "pain" a weight of +1.70. That leans positive, and it's under D-027's cutoff of 2, so the rule never counts "pain".
+- **Decision:** D-027's rule, cutoff, and reading rule stay the same. The report states:
+  - "Pain" has a weight of +1.70, so the cue-conflict check doesn't count it.
+  - D-027's example is "noise" and "sound" (weights −2.58 and −3.20 in data check 12). A positive review of a product with "noise" in its title, like a white-noise machine, uses them, and the rule counts them.
+  - Section 1 uses the weight of "pain" as its example of a topic word that carries a sentiment weight, and it cites data check 12.
+- **Options ruled out:**
+  - editing D-027's text in place (the decisions file keeps its history)
+  - lowering the cutoff so "pain" counts (changing the rule to fit one word is the selection D-027 rules out)
+- **Consequences:** None for the test scoring. The check runs as D-027 says.
