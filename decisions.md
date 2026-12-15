@@ -714,3 +714,26 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - tagging in the sheet the cell writes (a rerun would wipe the tags)
   - dropping shared reviews from one model's sample (it would change D-020's draw after the fact)
 - **Consequences:** The counts by tag come from `data/error_tags.csv` and `data/error_key.csv`, so the counting cell can't run until the tagging is done. Neither file goes in the repo (D-008), because both quote or point to reviews.
+
+## D-039: Adds to D-021: the details of the IG examples, the deletion check, and figure 4
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any IG score or deletion result has been computed. Figure 4's scratch run came first: item 9 records the display choices it used, and the weights themselves don't depend on them.
+- **Context:** D-021 fixes the method. A check on one training review (Captum 0.9.0, transformers 5.19.0) showed that its fallback route works: DistilBERT takes word embeddings directly (`inputs_embeds`) and gives the same logits as from token IDs, while `[PAD]`'s embedding isn't zero, so `LayerIntegratedGradients` can't give the zero baseline. D-021 still leaves open what a "word" is, how the 10% rounds, what happens past the 256-token cut, which class counts as predicted, what "largest" means, the draw order, and how figure 4 looks. It also doesn't say that the two models' scores differ in unit and in decision point.
+- **Decision:**
+  1. **A word is one of the tokenizer's words** (`word_ids()` from the fast tokenizer), so a punctuation mark counts as a word. `[CLS]` and `[SEP]` aren't words. Deleting a word replaces its characters (from the tokenizer's offsets) with a space, so its neighbors don't merge, and then the review is re-tokenized with the same 256-token cut.
+  2. **10% rounds down,** with at least 1 word.
+  3. **Only words inside the first 256 tokens can be deleted,** because IG scores nothing past the cut. The top-scored and the random deletions draw from the same words.
+  4. **The predicted class is the one at the tuned cutoff** (0.521745 for seed 345), as in the headline. "Toward the predicted class" means the highest word scores for a positive prediction and the lowest for a negative one, whatever their sign. The drop is P(predicted class) from the softmax before deletion minus after.
+  5. **"Largest" means largest in absolute value,** shown with its sign, for both models. Logistic regression's contributions are weight times feature value, for the features present in the review.
+  6. **Draw order.** The 12 examples come from `default_rng(345)`: 4 both models got right, then 4 only logistic regression got wrong, then 4 only DistilBERT got wrong, each at its tuned cutoff. The deletion check uses a fresh `default_rng(345)`: first the 500 reviews, then the 5 random deletions for each review, in the order the reviews were drawn. So the two cells don't depend on each other.
+  7. **Features and words are different units.** Logistic regression's title and text features are separate, and some are 2-word phrases. DistilBERT's scores are per word. The report labels the two lists "features" and "words" and doesn't present them as the same unit.
+  8. **The decision point isn't 0.** The tuned cutoffs put logistic regression's decision at log-odds ln(0.399788 / 0.600212) and DistilBERT's at ln(0.521745 / 0.478255). The notebook prints both. The example table shows each review's log-odds next to its model's decision point, so a positive total that still gets called negative is visible.
+  9. **Figure 4:** the final logistic regression's (fit on training only, cell [35]) 15 most negative and 15 most positive weights, in two panels on one shared x-range, labeled "title:" or "text:". 15 is my judgment: enough to show a pattern and still readable. The report calls them weights on TF-IDF features, not importance: a weight is the change in log-odds per unit of TF-IDF value, so a rare feature can have a large weight and still decide few reviews.
+- **Options ruled out:**
+  - whitespace words for deletion (IG scores tokens, and the tokenizer's words map to them exactly)
+  - deleting words past the 256-token cut (they have no score, so neither deletion could fairly pick them)
+  - the class at 0.5 as the predicted class (the headline uses the tuned cutoff)
+  - one random generator shared across both cells (rerunning one cell would change the other's draws)
+  - ranking weights by size times how often the feature appears (it mixes two questions, and the plain weight is what the model stores)
+- **Consequences:** the report states the word definition, the rounding, and the 256-token rule next to the deletion result, and shows both decision points next to the examples.
