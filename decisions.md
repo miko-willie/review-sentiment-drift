@@ -350,3 +350,41 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - a hand-picked quarterly rule, like "two quarters below the 2015 range" (DDM has a published rule, and with no 2015 reviews of unseen products, there's no 2015 range for them)
   - judging "warns before" by eye from the charts (too easy to read in what I hoped to see)
 - **Consequences:** The report gives both DDM warning dates with the review counts behind them, and the per-quarter chart (macro-F1 and mean confidence, with intervals). The negative share per year (D-005 item 2) sits next to it, as a rival explanation.
+
+## D-020: How errors get sampled and tagged
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14). Written before any model has been scored on the test set, so no test error has been seen.
+- **Context:** The course asks for "the kind of errors the model makes and what might explain them" (Sarath's project guidance). If I pick the errors or invent the tags while looking at them, I'll find the story I expected. So the sample and the tag list are fixed here first.
+- **Decision:**
+  1. **Which models:** logistic regression and DistilBERT, the two models the proposal compares. For DistilBERT, the seed with the median validation macro-F1.
+  2. **Which errors:** test reviews each model gets wrong at its tuned threshold, the one the headline uses.
+  3. **How many:** 40 per model, 20 negative reviews called positive and 20 positive reviews called negative, drawn at random with seed 345. A review both models got wrong can be drawn for both. It's tagged once and counts for each.
+  4. **Blind tagging:** the sheet mixes both models' samples in random order and hides which model made each error, like the language hand-check (D-004). It shows the title, the text, the true label, and the review's DistilBERT token count.
+  5. **Tags:** each review gets one main tag, plus an optional second one.
+
+     | Tag | Use it when |
+     | --- | --- |
+     | label noise | The stars contradict the words, like a 1★ review that praises the product |
+     | off-product | The opinion is about shipping, the seller, packaging, or price, not the product itself |
+     | mixed | The review has real praise and real complaints, and the label depends on which one outweighs the other |
+     | negation | A "not," "no," or "never" flips a sentiment word, like "not bad" or "didn't help" |
+     | contrast | The opinion turns at "but," "however," or "until," and the label follows the part after the turn |
+     | cue conflict | A problem or symptom word appears in a review with the other label, like "pain" in a review that says the pain went away |
+     | comparison | The judgment is relative to another product, like "not as good as my old one" |
+     | sarcasm | The words say the opposite of what the reviewer means |
+     | little signal | Too few words to judge, like "ok" or "as described" |
+     | truncation | The deciding part comes after DistilBERT's 256-token cut (D-015). Only possible when the token count is over 256 |
+     | non-English | The review is mostly not in English (D-012) |
+     | unclear | None of the above explains the error |
+
+     The rows for negation, contrast, and cue conflict test why I chose DistilBERT (the proposal says it should handle negation and contrast better) and section 1's idea. The truncation row tests D-015. The label noise row tests how much of the error the stars cause, not the model.
+  6. **A tag added during tagging** gets marked as added, with the date, and the report says so.
+  7. **Reporting:** counts by tag for each model, out of 40. With 40 reviews per model these are rough, so the report gives counts and quotes a few examples, and makes no significance claims. Truncation only counts as a cause for DistilBERT. For logistic regression, which reads every word, a truncation tag just marks a long review.
+  8. **Nothing changes after tagging.** The error analysis describes the final models and doesn't feed back into them (D-006).
+- **Options ruled out:**
+  - picking memorable errors by hand (it shows what I expected, not what's common)
+  - tagging Naive Bayes's errors too (it's a baseline, and 120 reviews by hand costs time better spent elsewhere)
+  - more than 40 per model (human time is the limit before Dec 18)
+  - showing which model made each error while tagging (it could nudge tags toward what I expect each model to get wrong)
+- **Consequences:** a notebook cell draws the sample and writes the blind sheet and the key into the git-ignored `data/` folder. The tagged counts and a few quoted reviews go in the report's error section, and the sheet stays out of the repo because it quotes reviews (D-008).
