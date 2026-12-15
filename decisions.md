@@ -331,3 +331,23 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - scoring every later review together (it mixes seen and unseen products)
   - per-quarter scores on "received this" reviews alone. `07` found 75 labeled "received this" reviews in all of 2018, across all products (`data_checks/outputs/07_flip_feasibility.txt`), so one quarter's unseen-product share would likely be too small to score. The yearly description stays (D-005 item 2).
 - **Consequences:** The notebook prints each quarter's review count for both groups, next to its scores.
+
+## D-019: What gets measured each quarter, and what "warns before" means
+
+- **Date:** 2026-12-14
+- **Status:** Decided (2026-12-14). Written before any bonus model exists.
+- **Context:** The proposal asks whether a drop in the model's confidence warns before its real error rate rises (Gama et al. 2004), since confidence can stay high while accuracy falls (Ovadia et al. 2019). Confidence needs no labels, so a deployed model could watch it. The error rate needs labels. The rule for "warns before" has to be set before I look, or I could pick whichever rule makes the result look good.
+- **Decision:**
+  1. **Per quarter, for unseen and seen products (D-018):** macro-F1 at the frozen threshold (D-017 item 4), ROC-AUC (threshold-free), mean confidence (the predicted probability of the class the model chose), ECE (expected calibration error: the gap between confidence and accuracy, averaged over 10 equal-width confidence bins), and Brier score. ECE and Brier follow Ovadia et al. 2019. The 10 bins are my judgment.
+  2. **Intervals:** a product-level bootstrap for each quarter's numbers (Field & Welsh 2007, as in the core). No minimum count per quarter: small quarters show up as wide intervals.
+  3. **When the error rate really rose:** the Drift Detection Method (DDM, Gama et al. 2004), run on unseen-product reviews in time order (ties broken by `review_id`), from Jan 1, 2016. Each review counts as an error or not, at the frozen threshold. The drop date is DDM's warning point (2 standard deviations above its minimum), and DDM needs more than 30 reviews before it can fire.
+  4. **The label-free alarm:** the same DDM run on the same reviews, where each review counts as "uncertain" if its confidence falls below a cutoff. The cutoff is set on the through-2015 out-of-fold predictions (D-017 item 4), so the uncertain rate there equals the error rate there. That way both runs start from the same base rate. My judgment: it turns confidence into something DDM can watch, using no labels after 2015.
+  5. **"Warns before" means** the uncertain run's warning point comes strictly earlier than the error run's. Outcomes, all reported:
+     - the error run never warns: no drift found, so there's nothing to warn about
+     - the uncertain run warns first: confidence warned before errors rose
+     - the error run warns first, or both warn on the same review: confidence didn't warn in time
+     - only the uncertain run warns: a false alarm
+- **Options ruled out:**
+  - a hand-picked quarterly rule, like "two quarters below the 2015 range" (DDM has a published rule, and with no 2015 reviews of unseen products, there's no 2015 range for them)
+  - judging "warns before" by eye from the charts (too easy to read in what I hoped to see)
+- **Consequences:** The report gives both DDM warning dates with the review counts behind them, and the per-quarter chart (macro-F1 and mean confidence, with intervals). The negative share per year (D-005 item 2) sits next to it, as a rival explanation.
