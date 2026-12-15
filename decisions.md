@@ -423,3 +423,17 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - dropping the cell (it wouldn't undo the look, and the bonus section needs the table as a rival explanation, per D-019's consequences)
   - leaving it out of the disclosures (I broke D-002's rule on purpose, and a reader should know when and why)
 - **Consequences:** This goes in the report's limits section with D-006. The bonus section reports the per-year share next to its per-quarter scores (D-019).
+
+## D-023: Adds to D-006: the notebook reads test reviewers' IDs
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15)
+- **Context:** D-006 says a Dec 14 scratch check of test reviews' `user_id` and split was the only time I touched test rows before the final scoring. The report's limits section and its author check need that count printed in the notebook, so a notebook cell now reads the same two columns.
+- **Decision:** The report states:
+  - The reviewer-overlap cell (after the per-year negative share) reads `user_id` and the split of validation and test reviews. It reads no labels, no text, and no scores.
+  - Its counts match the Dec 14 scratch check: 3,164 of 45,221 test reviews come from an author with a training review. It shows nothing I hadn't already seen.
+  - So before the final scoring, I touched test rows twice, in the Dec 14 scratch check and in this cell. Both times I read only `user_id` and the split.
+- **Options ruled out:**
+  - keeping the count in the scratch check only (a reader couldn't check it)
+  - moving the cell after the final scoring (the count describes the split, so it belongs with the split checks, and it shows nothing new)
+- **Consequences:** The limits section cites this cell's count. After the final scoring, the author check uses the same lookup to compare test reviews from seen and unseen authors.
