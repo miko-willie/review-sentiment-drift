@@ -2,7 +2,8 @@
 
 Reads the sheet I filled in (is_english: y / n / m / ?) and the key that 09 wrote,
 then prints my marks by group and length band, the detector's confidence for the
-English and non-English flags, and every review I didn't mark as English.
+English and non-English flags, and the detector's label for every review I didn't
+mark as English. It prints no review text, so the output can go in the repo.
 Standard library only:
 
     python3 -I 10_score_handcheck.py outputs/handcheck/handcheck_sheet.csv outputs/handcheck/handcheck_key.csv
@@ -44,9 +45,8 @@ print("\nflagged reviews I marked English, by detector label:")
 english_labels = Counter(row["label"] for review_id, row in flagged if my_mark(review_id) == "y")
 print(" ", dict(english_labels.most_common(10)))
 
-print("\nreviews I didn't mark as English:")
+print("\nreviews I didn't mark as English (detector label, no review text):")
 for review_id, row in key.items():
     if my_mark(review_id) != "y":
-        review = sheet[review_id]
         print(f"  {row['group']:<11} {row['length_band']:<5} {row['label']:<14} {float(row['confidence']):.2f} "
-              f"mark={my_mark(review_id)} notes={review['notes']!r} | {(review['title'] + ' | ' + review['text'])[:60]!r}")
+              f"mark={my_mark(review_id)} notes={sheet[review_id]['notes']!r}")
