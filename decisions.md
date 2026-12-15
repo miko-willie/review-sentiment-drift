@@ -468,3 +468,21 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - a fixed grid like 0.01 steps (if a model's probabilities bunch near 0 and 1, a fixed grid could skip the best cutoff. That's my reasoning, not checked on these models)
   - tuning on the test split
 - **Consequences:** validation macro-F1 at the tuned cutoff is a little optimistic, because the cutoff was chosen on those same reviews. Only the test score is unbiased.
+
+## D-026: Does the refit's larger training set shift `C`? A controlled step
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before the step runs.
+- **Context:** The refit (D-009 item 10) trains the logistic regression pick on the full training split (361,271 reviews, cell [35]). Each CV fold trained on about 80% of train + validation. In scikit-learn 1.9.1, the fitted objective averages the weighted loss over the training reviews and adds an L2 (squared-weight) penalty of strength `1 / (C × sum of sample weights)` (`LinearModelLoss` docstring in `sklearn/linear_model/_linear_loss.py`, and `_logistic_regression_path` in `_logistic.py`). That's the same as `C × summed loss + ½‖w‖²`. With `class_weight="balanced"`, the weights still add up to the number of training reviews. So the same `C` regularizes less on the larger refit. The random search can't show whether that matters. Only one other setting shares the pick's features and class weight (#6, `C`=0.0006), and the settings nearest the pick in `C` differ in their other settings too.
+- **Decision:**
+  1. Take the one-standard-error pick (#48) and change only `C`. For each fold, the new `C` is the pick's `C` × (361,271 ÷ that fold's training size). That matches, on the fold's data, the penalty-to-loss balance the refit gets.
+  2. Score it on the same 5 tuning folds, with macro-F1 and the iteration count (5 fits). The scores at the pick's `C` come from the search's saved results.
+  3. Report each fold's multiplier, both scores, the difference (stepped minus pick), the mean difference, and how many folds favor each.
+  4. No significance test and no interval, for the same reason as D-024 item 4 (the folds share most of their training data, Bengio & Grandvalet 2004, §2.3).
+  5. Reading the result, fixed in advance (my judgment): if the absolute mean difference is smaller than the pick's CV standard error (cell [27]), I report that the larger refit's weaker regularization makes no noticeable difference. If it's larger, I report it as a limit of the refit in section 9.
+  6. The pick's `C` and the refit model stay the same, whatever the step shows. Changing them after seeing this comparison would be post hoc tuning.
+- **Options ruled out:**
+  - reading the effect of `C` from neighboring settings in the search (they differ in other settings too)
+  - refitting with `C` scaled down to cancel the effect (the CV picked `C` for the fold size. Rescaling it is a new tuning choice nobody validated)
+  - scoring the step on validation or test (validation already sets the threshold, D-025. Test stays untouched until the final scoring)
+- **Consequences:** Section 9's refit checks report the fold table. The step changes only `C`. On the refit, the vocabulary and IDF (inverse document frequency) weights also come from more reviews, and this check doesn't cover that. The cue-conflict word list moves to D-027.
