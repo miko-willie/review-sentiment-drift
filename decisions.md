@@ -774,3 +774,19 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - bfloat16 probabilities for the deletion check with float32 IG (it would test IG's word scores against a slightly different model)
   - rescoring the headline in float32 (it would change results after the test scoring, which D-006 rules out)
 - **Consequences:** the IG and deletion cells print the precision gap and the changed-call counts. The report says that the headline used bfloat16 and that §10 used float32, with the largest gap.
+
+## D-043: Adds to D-020 and D-038: an added tag, praise conflict
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written during the blind tagging, before any tag has been counted.
+- **Context:** While tagging the error sheet, I kept seeing negative reviews that use a praise or quality phrase without praising the product, like "expected better quality." D-020's tags don't cover them. `cue conflict` covers "a problem or symptom word" in a review with the other label, not a praise word. D-020 item 6 allows a tag added during tagging, marked as added with its date, and D-038 item 4 lets the counting cell accept it. Neither says how the mark is kept.
+- **Decision:**
+  1. **The added tag is `praise conflict`.** Use it when a praise or quality word or phrase appears in a negative review as a wish, an expectation, or part of a complaint, not as the reviewer's verdict. Examples: "expected better quality," "would be great if it worked."
+  2. **It's the mirror of `cue conflict`, which stays as D-020 wrote it.** Changing an existing definition after tagging started would mix two meanings in one count.
+  3. **The mark lives here and in the counting cell, not in the sheet.** The sheet holds the plain tag. The counting cell lists `praise conflict` as added on 2026-12-15, apart from D-020's tags, and the report says it was added during tagging.
+  4. **I re-check every row I tagged before this entry** and change its main or second tag to `praise conflict` where it fits better. Otherwise the tag could only appear in later rows, and its count would come out low. The sheet still hides which model made each error.
+- **Options ruled out:**
+  - widening `cue conflict` to cover praise words (it would change a D-020 tag after tagging started)
+  - writing the date into every tagged row (clutter, and easy to mistype)
+  - using the tag only from here on (it would undercount the rows tagged before it)
+- **Consequences:** the counting cell accepts `praise conflict` and prints it as an added tag. The report's error section names it as added during tagging, with its definition.
