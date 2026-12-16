@@ -775,6 +775,21 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - rescoring the headline in float32 (it would change results after the test scoring, which D-006 rules out)
 - **Consequences:** the IG and deletion cells print the precision gap and the changed-call counts. The report says that the headline used bfloat16 and that §10 used float32, with the largest gap.
 
+## D-042: Adds to D-039: which words the deletion check can delete, and ties
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before the deletion check has run.
+- **Context:** D-021 item 6 deletes "10% of the review's words", and D-039 item 3 lets only words inside the first 256 tokens be deleted. Three details are still open. For a review past the cut, "the review's words" could mean all its words or only the ones IG scored. A word can be cut in half by the 256-token limit: its first pieces are inside the cut and get a score, and its later pieces don't. And two words can tie on IG score.
+- **Decision:**
+  1. **The 10% counts the eligible words,** the words the deletion can draw from, not every word in the review. For a review under the cut, that's every word.
+  2. **A word cut in half by the 256-token limit isn't eligible.** Its score covers only its first pieces, and deleting only those would leave a fragment behind. It's the same reason D-039 item 3 excludes words past the cut. My judgment.
+  3. **Ties go to the earlier word in the review** (a stable sort on the IG scores), so the pick is the same on every run. My judgment.
+- **Options ruled out:**
+  - 10% of all the review's words (for a long review it could ask for more words than IG scored)
+  - deleting the kept pieces of a cut word (it leaves a fragment, and its score is partial)
+  - random tie-breaking (it would add a draw D-039 item 6 doesn't list)
+- **Consequences:** the deletion cell prints how many reviews reach the cut and how many cut words it excludes, next to the word definition, the rounding, and the 256-token rule (D-039).
+
 ## D-043: Adds to D-020 and D-038: an added tag, praise conflict
 
 - **Date:** 2026-12-15
