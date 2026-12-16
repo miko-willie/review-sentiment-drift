@@ -805,3 +805,31 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - writing the date into every tagged row (clutter, and easy to mistype)
   - using the tag only from here on (it would undercount the rows tagged before it)
 - **Consequences:** the counting cell accepts `praise conflict` and prints it as an added tag. The report's error section names it as added during tagging, with its definition.
+
+## D-044: Adds to D-020: how I pick the main tag, and three clarifications
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written during the blind tagging, before any tag has been counted.
+- **Context:** Tagging the first rows showed four gaps in D-020. Neither D-020 nor D-038 says which tag is the main one when several fit, and the counts depend on it. `contrast` needs the label to follow the part after the turn, but some reviews turn toward a complaint and still carry a positive label (or the reverse), and no tag clearly covers them. `off-product` doesn't say how much shipping or price talk is enough. And the sheet gives each review's token count but not where the 256-token cut falls, so `truncation` can't be judged from it.
+- **Decision:**
+  1. **The main tag is the first tag that fits, in this order.** The next tag that also clearly fits is the second tag.
+     1. `non-English`
+     2. `little signal`
+     3. `truncation`
+     4. `off-product`
+     5. `label noise`
+     6. `contrast`
+     7. `mixed`
+     8. `negation`, `comparison`, `cue conflict`, `praise conflict` (D-043), `sarcasm`, in that order
+     9. `unclear`
+
+     The order is my judgment. Tags that make a review hard to judge at all come first (1 to 3). `off-product` comes before `label noise`, because stars given for shipping or price aren't noise about the product. `label noise` comes before the word-level tags, because if the stars contradict the words, no word fooled the model. Group 8 holds the specific traps. Their order only decides the rare review that fits two of them, and the other one still goes in the second tag.
+  2. **A turn where the label follows the part before it is `mixed`.** Like "Loved the idea, but wish the rubber were softer" with a positive label. The review has real praise and real complaints, and the label went with the praise. `contrast` stays as D-020 wrote it.
+  3. **`off-product` applies when the opinion is mainly about shipping, the seller, packaging, or price.** A passing mention next to an opinion of the product doesn't count.
+  4. **For reviews over 256 tokens, the cut point is marked outside the sheet:** the last words DistilBERT reads, found with the tokenizer alone. No model output is used, so the tagging stays blind.
+  5. **I re-check every row tagged before this entry** against items 1 to 3.
+- **Options ruled out:**
+  - picking the main tag by feel (two readings of the same review could count differently)
+  - a new tag for turns where the label follows the part before (D-020's `mixed` already describes a label that depends on which part outweighs the other)
+  - widening `contrast` to any review with a turn (it would change a D-020 tag after tagging started, and the proposal's contrast example has the verdict after the turn)
+- **Consequences:** the report's error section gives the order and says the rules were clarified during tagging, before counting.
