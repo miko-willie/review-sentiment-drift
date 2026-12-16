@@ -758,3 +758,19 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - leaving it out of the report (it bears on both the headline and the bonus)
   - counting titles that contain the words anywhere ("five stars, works great") (a looser rule needs its own checks, and the exact rule already covers 13% of training)
 - **Consequences:** one new cell after figure 4. Section 14 (Limits) discloses the post-2015 read. Sections 9 and 12 cite the with/without numbers next to the headline and the bonus.
+
+## D-041: Adds to D-039: IG and the deletion check run DistilBERT in float32
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written after the IG examples' scratch run and before the deletion check has run.
+- **Context:** `scripts/train_distilbert.py` scores reviews under bfloat16 autocast (`predict_positive`, line 78), so the saved test probabilities the headline uses come from bfloat16. bfloat16 keeps about 3 significant digits. IG needs gradients, and I run it in float32, the model's stored precision. On the 12 IG example reviews, rerunning the script's own `predict_positive` reproduces the saved probabilities exactly, while float32 differs from them by up to 0.0040. The call at the tuned cutoff is the same for all 12. D-039 item 4 says the deletion check uses "the class at the tuned cutoff, as in the headline", but it doesn't say in which precision. On 500 reviews, a review close to the cutoff could get a different call in each one.
+- **Decision:**
+  1. **IG and the deletion check run the seed-345 model in float32,** with no autocast, for every forward pass: the IG path, the probability before deletion, and the probability after it. That way the deletion check tests IG against the same model IG explained. Computing the gradients in bfloat16 would also make the completeness check less exact. That last point is my judgment from bfloat16's precision, not something I tested.
+  2. **The 12 examples keep their groups from the headline calls** (D-039 item 6), because the groups describe the headline's errors. The IG cell prints the largest gap between float32 and the saved P(positive) on the 12 reviews, and how many of them get a different call in float32.
+  3. **The deletion check's predicted class comes from the float32 probability before deletion,** at the tuned cutoff (0.521745). That cutoff was tuned on bfloat16 validation probabilities (cell [40]). The cell prints how many of the 500 reviews get a different call than in the headline, and the largest probability gap.
+  4. **Nothing earlier changes.** The headline, the cutoffs, the error sample, and the bonus all stay on the saved bfloat16 probabilities.
+- **Options ruled out:**
+  - IG in bfloat16 (less exact gradients and completeness, my judgment)
+  - bfloat16 probabilities for the deletion check with float32 IG (it would test IG's word scores against a slightly different model)
+  - rescoring the headline in float32 (it would change results after the test scoring, which D-006 rules out)
+- **Consequences:** the IG and deletion cells print the precision gap and the changed-call counts. The report says that the headline used bfloat16 and that §10 used float32, with the largest gap.
