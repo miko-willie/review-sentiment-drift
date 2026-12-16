@@ -8,6 +8,8 @@ numpy==2.5.3
 pandas==3.0.6
 pyarrow==26.0.0
 scikit-learn==1.9.1
+threadpoolctl==3.8.0
+joblib==1.6.0
 transformers==5.19.0
 tokenizers==0.23.3
 datasets==5.1.0
