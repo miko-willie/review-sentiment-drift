@@ -833,3 +833,26 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - a new tag for turns where the label follows the part before (D-020's `mixed` already describes a label that depends on which part outweighs the other)
   - widening `contrast` to any review with a turn (it would change a D-020 tag after tagging started, and the proposal's contrast example has the verdict after the turn)
 - **Consequences:** the report's error section gives the order and says the rules were clarified during tagging, before counting.
+
+## D-045: How I measure what each model costs to run (bonus)
+
+- **Date:** 2026-12-15
+- **Status:** Decided (2026-12-15). Written before any timing under this protocol has run.
+- **Context:** The bonus asks what each model costs to run. The report outline (section 13, Dec 14) fixes the frame: time each model on CPU, and DistilBERT on GPU too. Every model goes from raw title and text to a predicted label, so logistic regression's time includes its vectorizer and DistilBERT's includes its tokenizer. Size on disk includes the vectorizer's vocabulary, and a rough cloud cost covers 1 million reviews. `data_checks/11_distilbert_speed.py` doesn't meet that protocol: it times made-up token IDs, so it skips the tokenizer, and only on GPU. Still open are the thread counts, the precision, the sample, how the timing repeats, what counts as size on disk, and how my machine's timings turn into a cloud price.
+- **Decision:**
+  1. **Models:** Naive Bayes, logistic regression, and DistilBERT seed 345, the models in the headline. The majority baseline has nothing to run, so it's left out.
+  2. **Reviews:** 2,000 test reviews drawn with `default_rng(345)`. Timing reads only their title and text, never their labels. 2,000 is my judgment: enough for steady timings, and short enough to run in minutes.
+  3. **Hardware and threads:** every model on my CPU (AMD Ryzen 9 7950X, 16 cores), at 1 thread and at 16 threads, set for PyTorch with `torch.set_num_threads` and for NumPy and scikit-learn with `threadpoolctl`. DistilBERT also on my GPU (AMD Radeon RX 9070 XT). One thread gives a per-core comparison. Sixteen, one per core, is how I'd run it in practice. scikit-learn's prediction may barely use the extra threads, and the table shows that as measured.
+  4. **Precision and batches:** DistilBERT on GPU uses bfloat16 autocast and batches of 128, as in `scripts/train_distilbert.py`, so the GPU timing matches how the headline was scored. On CPU it runs in float32, with the same batches. Naive Bayes and logistic regression take all 2,000 reviews in one call.
+  5. **Timing:** one warm-up run, then the median of 5 timed runs with `time.perf_counter`, from the list of texts to the array of labels. GPU timing waits for the GPU to finish (`torch.cuda.synchronize`) before stopping the clock. The table gives reviews per second and the time for 1 million reviews.
+  6. **Size on disk:** everything needed to go from raw text to a label. For Naive Bayes and logistic regression, that's the fitted pipeline saved with `joblib`, vocabulary included. For DistilBERT, that's the checkpoint folder plus the tokenizer's files. scikit-learn 1.9.1's vectorizers don't keep a list of dropped terms (I checked: a fitted `TfidfVectorizer` with `min_df=2` has only `vocabulary_` and `fixed_vocabulary_`), so the saved pipeline has nothing extra to strip. The table also gives peak GPU memory for DistilBERT.
+  7. **Cloud cost per 1 million reviews:** my measured time for 1 million reviews times one provider's published on-demand hourly price, for one CPU instance with 16 vCPUs (paired with my 16-thread timing) and one single-GPU instance (paired with my GPU timing). The provider is AWS, my judgment: it publishes a price for each instance type. I record each instance's name, specs, region, price, the page, and the date I read it in `sources/sources.md`.
+  8. **The cloud figure is rough, and the report says why:** it assumes the cloud machine runs as fast as mine. That's unverified. My GPU has no cloud equivalent, and a vCPU may be one thread of a core, not a whole core (unverified, to check on the provider's page). The report shows the figure as an order of magnitude next to that caveat, not as a quote.
+  9. **No cost cuts.** 8-bit quantization, ONNX Runtime, and a shorter max length (plan v5) aren't tested. The report names them as untested under Limits.
+- **Options ruled out:**
+  - reusing `11_distilbert_speed.py` (it skips the tokenizer and the CPU)
+  - only one thread count (one hides how each model scales, and many hides the per-core cost)
+  - renting cloud machines to time on (cost and time before Dec 18)
+  - bfloat16 on CPU (the headline used it only on GPU, and float32 is the model's stored precision)
+  - the cost cuts (hours of work with no measured estimate, and the outline doesn't include them)
+- **Consequences:** `threadpoolctl` (3.8.0) and `joblib` (1.6.0), installed now as scikit-learn dependencies, get pinned in `requirements.txt`, because the cell imports them directly. One timing cell in the bonus section, a cost table next to each model's test macro-F1, new rows in `sources/sources.md` for the price pages, and a Limits note on the cloud assumption and the untested cost cuts.
