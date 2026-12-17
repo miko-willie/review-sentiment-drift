@@ -875,3 +875,21 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - choosing the second metric by which one makes my models look best
   - PR-AUC (average precision) and MCC (Matthews correlation coefficient), which `classification_report` doesn't print and which would each need a source checked before tonight's full run. I name them under Limits as not reported.
 - **Consequences:** Cell [43] changes (three columns and the comparison lines), so it has to go in before the full Restart and Run All. The scratch test checks that the three new columns equal the negative row of each tuned-cutoff report in cell [42]. The planned second-tagger entry becomes D-047. I later dropped the second-tagger plan (one person tagged, a limit the report's Limits section names), so there's no D-047.
+
+## D-048: A data overview in section 2: star counts, products, and reviews per year (adds to D-006)
+
+- **Date:** 2026-12-17
+- **Status:** Decided (2026-12-17). Written after the test scores and the bonus scores were computed, before the cell exists or runs.
+- **Context:** Section 2 describes the data with three numbers: 494,121 reviews, the first and last dates, and the 0.2154 negative share after 3-star reviews drop. It doesn't show how the stars split before that drop, how many products there are, or how the reviews spread over the years. The rubric's first criterion asks for a "clear and thorough description of dataset and methods" (`course_guidance.md`, Final report rubric). D-002 kept later years out of the counting so they couldn't shape the cleaning rules or the bonus. Every rule this overview could have shaped is now fixed and has run: cleaning (D-001, D-003, D-010), the split (D-013), and the bonus model with its frozen threshold (D-017 to D-019). The notebook also already prints counts for every year: reviews per year in the leftover check (D-005 item 1) and the negative share per year on training and validation (D-005 item 2).
+- **Decision:**
+  1. One new cell in section 2, right after the date cell, on the reviews as loaded (all 494,121, before any drop). It reads `rating`, `parent_asin`, and the review date only, never the title or text.
+  2. A table of reviews by star rating, 1 to 5: the count, the share, and what happens to them (negative, dropped, or positive).
+  3. The number of distinct products (`parent_asin`), since the brief describes the set as "around 60K products."
+  4. A bar chart of reviews per year.
+  5. Nothing in this cell feeds a model, a cleaning rule, a threshold, or the bonus. It only describes the data.
+  6. Adds to D-006: the report says this cell was added after every test and bonus score was computed, though it appears before the cleaning section.
+- **Options ruled out:**
+  - leaving section 2 as it is (the description rests on three numbers)
+  - review length here (the token-length table in section 6 already shows it for the training split, all years, at a median of 31 DistilBERT tokens)
+  - the negative share per year here (it sits next to the bonus's quarter chart, as D-019's consequences plan)
+- **Consequences:** Section 2 shows how much of the data comes after 2015 before the bonus relies on it. The cell appears before the cleaning section but was added last, so section 2's text says so (item 6). The cell reads no text, modifies nothing, and uses names no other cell uses (checked with the read check).
