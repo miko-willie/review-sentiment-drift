@@ -856,3 +856,22 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - bfloat16 on CPU (the headline used it only on GPU, and float32 is the model's stored precision)
   - the cost cuts (hours of work with no measured estimate, and the outline doesn't include them)
 - **Consequences:** `threadpoolctl` (3.8.0) and `joblib` (1.6.0), installed now as scikit-learn dependencies, get pinned in `requirements.txt`, because the cell imports them directly. One timing cell in the bonus section, a cost table next to each model's test macro-F1, new rows in `sources/sources.md` for the price pages, and a Limits note on the cloud assumption and the untested cost cuts.
+
+## D-046: Comparing with the advanced baseline, and the negative class in the headline (changes D-031)
+
+- **Date:** 2026-12-17
+- **Status:** Decided (2026-12-17). Written after the test scores were computed: cell [42] already prints every model's `classification_report`, negative-class F1 included. The metric below comes from the course feedback, not from those values, and every model gets it.
+- **Context:** Sarath's Canvas announcement of Dec 17 (`course_guidance.md`, "Extra credit announcement") offers up to 10 points of extra credit for beating the advanced baseline. It says macro-F1 matters most, that at least one more metric will count, and that the `classification_report` output is very important. D-031 item 6 shows Lisa's two baselines as reference rows and says "I don't rank my models against them." The announcement grades on that comparison, so the notebook should state it. It doesn't name the other metric. Lisa's baselines were scored on a different test set of 91,435 reviews, and I have only their macro-F1.
+- **Decision:**
+  1. **State the comparison (replaces the last sentence of D-031 item 6).** Under the headline table, cell [43] prints one line per model: whether its 95% product-level interval for test macro-F1 is entirely above, includes, or is entirely below the advanced baseline's 0.9479. The line says the test sets differ, so this is a rough comparison, not a head-to-head.
+  2. **Second metric: negative-class F1** at each model's tuned cutoff, as a new column in the headline table, computed with `f1_score(..., pos_label=0)`. Negative is the minority class, and Lisa's Nov 11 feedback names negative-class F1 as the alternative to `f1_macro` for this imbalance (`course_guidance.md`, Proposal feedback).
+  3. **Negative-class precision and recall next to it,** from `precision_score` and `recall_score` with `pos_label=0`, at the same cutoff. They show where the F1 comes from: recall is the share of negative reviews the model catches, and precision is the share of its negative calls that are right (so low precision means positive reviews called negative).
+  4. **These three columns repeat cell [42].** Each equals the "negative" row of that model's `classification_report` at the tuned cutoff. Lisa's rows stay blank in them, because I have only her macro-F1.
+  5. **No intervals for the three new columns.** They're secondary, like ROC-AUC (D-031 item 3), and macro-F1 stays the headline. That's my judgment.
+  6. **Nothing else in D-031 changes.** The headline score, the intervals, figure 1, and "nothing feeds back" stay as decided.
+- **Options ruled out:**
+  - accuracy (the classes are imbalanced, so it rewards the majority class, which is why the course asks for `f1_macro`)
+  - weighted-average F1 (it's weighted by class size, so the positive majority dominates it)
+  - choosing the second metric by which one makes my models look best
+  - PR-AUC (average precision) and MCC (Matthews correlation coefficient), which `classification_report` doesn't print and which would each need a source checked before tonight's full run. I name them under Limits as not reported.
+- **Consequences:** Cell [43] changes (three columns and the comparison lines), so it has to go in before the full Restart and Run All. The scratch test checks that the three new columns equal the negative row of each tuned-cutoff report in cell [42]. The planned second-tagger entry becomes D-047.
