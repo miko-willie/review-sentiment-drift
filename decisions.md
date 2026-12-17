@@ -893,3 +893,20 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - review length here (the token-length table in section 6 already shows it for the training split, all years, at a median of 31 DistilBERT tokens)
   - the negative share per year here (it sits next to the bonus's quarter chart, as D-019's consequences plan)
 - **Consequences:** Section 2 shows how much of the data comes after 2015 before the bonus relies on it. The cell appears before the cleaning section but was added last, so section 2's text says so (item 6). The cell reads no text, modifies nothing, and uses names no other cell uses (checked with the read check).
+
+## D-049: Adds to D-046: Lisa's full classification reports, next to mine
+
+- **Date:** 2026-12-17
+- **Status:** Decided (2026-12-17). Written after the test scores were computed. It adds a comparison table and changes no model, cutoff, or score.
+- **Context:** D-046 item 4 says I have only the macro-F1 of Lisa's two baselines, so her rows stay blank in the negative-class columns. That was wrong: her Project Baselines page on Canvas (read Dec 17) shows each baseline's full `classification_report` and a confusion matrix. Sarath's extra-credit announcement (Dec 17) says macro-F1 matters most and that "at least one more metric" will count, without naming it. Her advanced baseline's report: negative precision 0.9298, recall 0.9063, F1 0.9179; positive precision 0.9745, recall 0.9812, F1 0.9778; accuracy 0.9651; macro precision 0.9521, recall 0.9438, F1 0.9479; weighted precision 0.9648, recall 0.9651, F1 0.9649. Her basic baseline's: negative precision 0.8591, recall 0.7972, F1 0.8270; positive precision 0.9454, recall 0.9641, F1 0.9547; accuracy 0.9282; macro precision 0.9023, recall 0.8807, F1 0.8909; weighted precision 0.9268, recall 0.9282, F1 0.9272. Both have 19,692 negative and 71,743 positive test reviews (91,435). That's 20.0% of the 457,172 labeled reviews before cleaning, with the same 0.2154 negative share, which fits a random 80/20 split of the labeled reviews. Her page doesn't say how she split, so that's a possibility, not a fact.
+- **Decision:**
+  1. **Every row of her report, not a chosen few.** A new table under the headline puts each line of her two reports next to the same line of mine: Naive Bayes, logistic regression, and DistilBERT (seed 345), at each model's tuned cutoff. Showing every row keeps me from picking the metrics that flatter my models.
+  2. **The headline table's negative-class columns get her values** (replaces D-046 item 4's "Lisa's rows stay blank").
+  3. **No winner is declared.** Under the table, one line per model counts the rows where it's higher than the advanced baseline. The text says the test sets differ, so this is a rough comparison, not head-to-head, as D-046 item 1 already says for macro-F1.
+  4. **The split is stated as a possibility.** If her split was random, one product's reviews could sit in both her training and test sets, which my product split prevents (D-013). That would make her test easier than mine. I can't check it, so the report says "possibly."
+  5. **No intervals for her numbers.** I have her totals only, not her predictions.
+- **Options ruled out:**
+  - keeping her macro-F1 only (her page shows more, and the announcement asks for more than one metric)
+  - choosing one second metric (D-046 item 2 chose negative-class F1 before I had her report. All rows avoid a choice made after seeing the numbers)
+  - claiming my models beat her baselines (different test sets, unknown split)
+- **Consequences:** The headline cell (`test-headline`) and the comparison cell (`test-headline-baseline`) change before the full run. The scratch test checks that my columns equal my `classification_report` numbers at the tuned cutoff, and that her numbers match her page. A row for her page goes into `sources/sources.md`.
