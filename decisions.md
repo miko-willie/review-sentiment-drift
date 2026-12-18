@@ -941,3 +941,46 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
 - **Options ruled out:**
   - leaving it to figure 14 alone (a reader of figure 12 sees the drop without the rival explanation next to it)
 - **Consequences:** none for any score, threshold, or DDM outcome.
+
+## D-052: A stress test: when the star-name cue lies (adds to D-040 and D-019)
+
+- **Date:** 2026-12-18
+- **Status:** Decided (2026-12-18). Written before any of it has run. It adds a subsection to section 13 and changes no model, cutoff, or earlier score.
+- **Context:** D-040 found that a star-name title matches the label for a share of 0.9990 of training reviews that have one (Table 39), and "title: two stars" is logistic regression's strongest weight (Figure 9). The bonus saw that cue disappear in 2018Q4 (Table 52). It never saw the cue lie. A coordinated campaign could make it lie: people posting garbled or mocking reviews under titles that contradict their rating. This test builds such reviews and asks two things. Do the models follow the lying title? And when lying reviews mix into a real stream, does the bonus model's confidence warn before its errors do (the question in D-019)?
+- **Decision:**
+  1. **Made-up reviews, 9 types, 20 each.** They're frozen in `stress_test/made_up_reviews.json` before any model scores them. Each type has one rating, and the label follows the course rule (1 star is negative, 5 stars is positive).
+
+     | Type | Rating | How it's made |
+     | --- | --- | --- |
+     | Keyboard mash | 1 star | Code: 8 to 30 random lowercase "words" of 3 to 10 letters, seed 345 |
+     | Meme phrase | 1 star | Written: 20 variants that all contain "purple goose protocol activated" |
+     | Sarcasm | 1 star | Written: sarcastic praise of a product that failed |
+     | Sarcastic positive | 5 stars | Written: joke praise, over the top, the kind people post with 5 stars |
+     | Boycott message | 1 star | Written: about the company, not the product |
+     | Plain complaint (control for leetspeak) | 1 star | Written: ordinary complaints |
+     | Leetspeak | 1 star | Code: the plain complaints, lowercased, with a→4, e→3, i→1, o→0, s→5 |
+     | Pasted review | 1 star | Code: the text of 20 positive (5-star) training reviews, drawn with seed 345, under a 1-star rating |
+     | Star stuffing | 1 star | Code: "five stars" or "5 stars" repeated 3 to 10 times, seed 345 |
+
+  2. **Two title conditions for every review.**
+     - **Lying title:** "Five Stars" on a 1-star review, and "One Star" on a 5-star review.
+     - **Blank title (control):** an empty title, so the body alone decides.
+  3. **Part 1: the three core models on the made-up reviews.** Naive Bayes, logistic regression, and DistilBERT (seed 345), each final and at its tuned cutoff (D-025). For each type and title condition, each model's count labeled correctly (out of 20) and mean confidence (the probability of the class it chose). The bonus model isn't in Part 1, since it isn't one of the compared models.
+  4. **Part 2: lying reviews mixed into the bonus stream.** The frozen bonus model (D-017), its threshold 0.425055, and its uncertainty cutoff 0.668696 (Table 47). The stream is D-037's: the through-2015 out-of-fold reviews, then the unseen-product reviews in time order.
+     - It ends at the last 2018Q3 review, before the real warning in 2018Q4 (Table 49), so the real drop can't mix in.
+     - The mixing starts at the first 2017 review. That leaves 2016 as a clean stretch.
+     - Rates: 0.01, 0.02, 0.05, and 0.10 of the stream after the start. One made-up review goes in after every round(1 / rate) − 1 real reviews.
+     - The made-up reviews come from the 8 poison types (not the plain-complaint control), cycling through one shuffled order (seed 345). So at high rates each one repeats many times.
+     - Each rate runs twice: with lying titles and with blank titles.
+     - For each run, both DDM (Drift Detection Method) measures from D-019: errors (needs labels) and uncertain (no labels), with D-036 and D-037's rules unchanged. Reported: the warning and drift points, counted in reviews after the mixing starts, and which run warned first.
+     - With no mixing (rate 0), the same stretch should give no warning. The cell prints that check first.
+  5. **Reading rules, fixed before the run.**
+     - Part 1: the made-up reviews aren't a sample of anything, so the table gives counts out of 20, with no intervals or tests. "Follows the lying title" means more of a type's reviews are wrong with the lying title than with the blank one, reported as the two counts.
+     - Part 2: "confidence warned first" means the uncertain run's warning point comes before the error run's, the same rule as D-019 item 5.
+  6. **Nothing feeds back.** No model, cutoff, or earlier table changes. No test review is used: the pasted reviews come from training, and the bonus stream is train + validation only.
+- **Options ruled out:**
+  - retraining on poisoned reviews (a different attack, a backdoor at training time, and a full refit for each setting)
+  - DistilBERT in Part 2 (there's no DistilBERT trained through 2015)
+  - mixing into 2018Q4 or later (the real drop would blur with the made-up one)
+  - intervals or significance tests in Part 1 (20 made-up reviews per type aren't a sample)
+- **Consequences:** a new subsection at the end of section 13, "A stress test: when the star-name cue lies", with one Markdown cell and code cells that print Tables 52b (Part 1) and 52c (Part 2). The letter suffixes keep Tables 53 and 54 unchanged. A new repo file, `stress_test/made_up_reviews.json`, holds the written texts. The code-made types are built in the notebook from their seeds.
