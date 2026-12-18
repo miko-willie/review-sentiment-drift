@@ -931,3 +931,13 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - splitting before cleaning to copy Lisa's split (her seed and cleaning are unknown, so I couldn't reproduce it anyway)
   - the tuned cutoff on the random split (it came from a different split's validation set)
 - **Consequences:** one new code cell in section 15 (Limits), after the limits text, printing Table 54. Putting it last keeps Tables 1 to 53 unchanged. The Limits text cites the difference. Section 10's comparison with Lisa (Table 36) stays as it is.
+
+## D-051: A 2018Q4 line on figure 12 (adds to D-035 and D-040)
+
+- **Date:** 2026-12-17
+- **Status:** Decided (2026-12-17). Written after the bonus results were final. It changes a figure's labels only, not any number.
+- **Context:** D-035 item 5 puts one dashed line on figure 12, at 2016Q4 (Amazon's incentivized-review ban). D-040 found that star-name titles nearly disappear in 2018Q4, the quarter where the bonus model's macro-F1 and mean confidence step down and both DDM runs warn. Figure 14 shows that, but figure 12, the main bonus figure, doesn't point to it.
+- **Decision:** a second dashed line on both panels of figure 12 at 2018Q4, labeled "2018Q4: star-name titles disappear (Figure 14)" and "(timing, not cause)", like the 2016Q4 line.
+- **Options ruled out:**
+  - leaving it to figure 14 alone (a reader of figure 12 sees the drop without the rival explanation next to it)
+- **Consequences:** none for any score, threshold, or DDM outcome.
