@@ -565,11 +565,11 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - leaving `zero_division` at `"warn"` (same numbers, plus a warning in the output)
 - **Consequences:** The report's results section shows 7 reports (majority 1, Naive Bayes 2, logistic regression 2, DistilBERT seed 345 2) and 4 confusion matrices.
 
-## D-031: The headline table and figure 1
+## D-031: The headline table and figure 8
 
 - **Date:** 2026-12-15
 - **Status:** Decided (2026-12-15). Written after the first test cell (D-030) and before any interval, ROC-AUC, or seed 346 and 347 test score was computed.
-- **Context:** The outline's results section puts each model's test macro-F1 in a headline table and in figure 1, with product-level bootstrap intervals, ROC-AUC, the tuning budget, DistilBERT's 3-seed mean and spread, and Lisa's two Canvas baselines as reference points. D-029 item 7 fixes seed 345 as the seed to analyze. The details below aren't fixed anywhere yet.
+- **Context:** The outline's results section puts each model's test macro-F1 in a headline table and in figure 8, with product-level bootstrap intervals, ROC-AUC, the tuning budget, DistilBERT's 3-seed mean and spread, and Lisa's two Canvas baselines as reference points. D-029 item 7 fixes seed 345 as the seed to analyze. The details below aren't fixed anywhere yet.
 - **Decision:**
   1. **Headline score:** test macro-F1 at each model's tuned cutoff (D-025 item 3). Macro-F1 at 0.5 sits in its own column.
   2. **Intervals:** the same method as D-025 item 1, on test: 1,000 draws of whole test products with replacement, seed 345, 2.5th to 97.5th percentiles. Every model uses the same draws, so the paired comparisons in the next cell can reuse them.
@@ -577,7 +577,7 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   4. **DistilBERT's seeds:** seeds 346 and 347 get scored on test at their own tuned cutoffs (notebook cell [40]). The table shows seed 345's row, plus the mean and the range (lowest to highest) of the 3 seeds. I use the range, not a standard deviation, because a standard deviation from 3 values says little. That's my judgment.
   5. **Tuning budget column:** majority, none. Naive Bayes, 80 settings × 5 folds on 406,429 reviews. Logistic regression, 60 settings × 5 folds on 406,429 reviews. DistilBERT, 6 runs × 4 epochs on a 100,000-review sample, then 3 seeds on the 361,271 training reviews.
   6. **Lisa's baselines:** two reference rows under the models, with only their macro-F1 (0.8909 basic, 0.9479 advanced) and the note "different test set, 91,435 reviews". I don't rank my models against them. (Changed by D-046: the notebook now states the comparison with the advanced baseline.)
-  7. **Figure 1:** each model's test macro-F1 as a dot with its interval as a line, on an axis zoomed to the models' range. Lisa's two baselines are dashed reference lines labeled "different test set". The majority baseline (0.4395) stays in the table and the caption, off the zoomed axis. The title says what the figure shows, not a conclusion.
+  7. **Figure 8:** each model's test macro-F1 as a dot with its interval as a line, on an axis zoomed to the models' range. Lisa's two baselines are dashed reference lines labeled "different test set". The majority baseline (0.4395) stays in the table and the caption, off the zoomed axis. The title says what the figure shows, not a conclusion.
   8. **Nothing feeds back.** No model, cutoff, or seed changes after this cell runs.
 - **Options ruled out:**
   - horizontal bars, as the outline first planned (a bar has to start at 0 to be honest, and at full scale the gaps between 0.93 and 0.97 disappear. A dot with an interval can use a zoomed axis.)
@@ -652,14 +652,14 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   2. **Brier score:** the mean of (P(positive) − label)² (`brier_score_loss`). For two classes, Ovadia et al.'s per-class average equals this exactly, because both classes' squared errors are the same.
   3. **ECE bins:** D-034's 10 equal-width bins over [0, 1] stay. Most confidences sit near 1, so most reviews land in the top bins, and Ovadia et al.'s point about unequal bin sizes applies. The report says so, and ECE is secondary to macro-F1, ROC-AUC, and the Brier score here.
   4. **Intervals:** for each quarter and product group, 1,000 draws of that quarter's products with replacement, seed 345, 2.5th to 97.5th percentiles. Macro-F1, mean confidence, the Brier score, and ECE come from per-product sums, as in cell [36]. ROC-AUC gets each draw's value from `roc_auc_score` with each review weighted by its product's draw count.
-  5. **Figure 7:** two panels on one shared quarter axis, macro-F1 above and mean confidence below, one line each for unseen and seen products, with interval bands. A dashed line marks 2016Q4 (Amazon's Oct 3, 2016 ban on incentivized reviews), labeled as timing, not cause. The title says what it shows.
-  6. **"Received this":** a review counts if its title + text, lowercased and split into words with data check 07's word pattern, has "received" followed by "this". By year on cleaned train + validation reviews: the count and the positive share with a product-level interval, next to each year's overall positive share (cell [32]). This becomes figure 6.
+  5. **Figure 11:** two panels on one shared quarter axis, macro-F1 above and mean confidence below, one line each for unseen and seen products, with interval bands. A dashed line marks 2016Q4 (Amazon's Oct 3, 2016 ban on incentivized reviews), labeled as timing, not cause. The title says what it shows.
+  6. **"Received this":** a review counts if its title + text, lowercased and split into words with data check 07's word pattern, has "received" followed by "this". By year on cleaned train + validation reviews: the count and the positive share with a product-level interval, next to each year's overall positive share (cell [32]). This becomes figure 12.
   7. **Nothing feeds back.** The bonus model, threshold, and uncertainty cutoff stay frozen.
 - **Options ruled out:**
   - switching ECE to quantile bins now (it would change a Decided entry after the fact. The report notes the drawback instead.)
   - ROC-AUC without intervals (D-019 item 2 asks for intervals on each quarter's numbers)
   - the "received this" recount on test reviews (the bonus never touches test)
-- **Consequences:** The per-quarter cell prints a table per product group and draws figure 7. A second cell recounts "received this" and draws figure 6.
+- **Consequences:** The per-quarter cell prints a table per product group and draws figure 11. A second cell recounts "received this" and draws figure 12.
 
 ## D-036: Adds to D-019: the DDM details
 
@@ -715,11 +715,11 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - dropping shared reviews from one model's sample (it would change D-020's draw after the fact)
 - **Consequences:** The counts by tag come from `data/error_tags.csv` and `data/error_key.csv`, so the counting cell can't run until the tagging is done. Neither file goes in the repo (D-008), because both quote or point to reviews.
 
-## D-039: Adds to D-021: the details of the IG examples, the deletion check, and figure 4
+## D-039: Adds to D-021: the details of the IG examples, the deletion check, and figure 9
 
 - **Date:** 2026-12-15
-- **Status:** Decided (2026-12-15). Written before any IG score or deletion result has been computed. Figure 4's scratch run came first: item 9 records the display choices it used, and the weights themselves don't depend on them.
-- **Context:** D-021 fixes the method. A check on one training review (Captum 0.9.0, transformers 5.19.0) showed that its fallback route works: DistilBERT takes word embeddings directly (`inputs_embeds`) and gives the same logits as from token IDs, while `[PAD]`'s embedding isn't zero, so `LayerIntegratedGradients` can't give the zero baseline. D-021 still leaves open what a "word" is, how the 10% rounds, what happens past the 256-token cut, which class counts as predicted, what "largest" means, the draw order, and how figure 4 looks. It also doesn't say that the two models' scores differ in unit and in decision point.
+- **Status:** Decided (2026-12-15). Written before any IG score or deletion result has been computed. Figure 9's scratch run came first: item 9 records the display choices it used, and the weights themselves don't depend on them.
+- **Context:** D-021 fixes the method. A check on one training review (Captum 0.9.0, transformers 5.19.0) showed that its fallback route works: DistilBERT takes word embeddings directly (`inputs_embeds`) and gives the same logits as from token IDs, while `[PAD]`'s embedding isn't zero, so `LayerIntegratedGradients` can't give the zero baseline. D-021 still leaves open what a "word" is, how the 10% rounds, what happens past the 256-token cut, which class counts as predicted, what "largest" means, the draw order, and how figure 9 looks. It also doesn't say that the two models' scores differ in unit and in decision point.
 - **Decision:**
   1. **A word is one of the tokenizer's words** (`word_ids()` from the fast tokenizer), so a punctuation mark counts as a word. `[CLS]` and `[SEP]` aren't words. Deleting a word replaces its characters (from the tokenizer's offsets) with a space, so its neighbors don't merge, and then the review is re-tokenized with the same 256-token cut.
   2. **10% rounds down,** with at least 1 word.
@@ -729,7 +729,7 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   6. **Draw order.** The 12 examples come from `default_rng(345)`: 4 both models got right, then 4 only logistic regression got wrong, then 4 only DistilBERT got wrong, each at its tuned cutoff. The deletion check uses a fresh `default_rng(345)`: first the 500 reviews, then the 5 random deletions for each review, in the order the reviews were drawn. So the two cells don't depend on each other.
   7. **Features and words are different units.** Logistic regression's title and text features are separate, and some are 2-word phrases. DistilBERT's scores are per word. The report labels the two lists "features" and "words" and doesn't present them as the same unit.
   8. **The decision point isn't 0.** The tuned cutoffs put logistic regression's decision at log-odds ln(0.399788 / 0.600212) and DistilBERT's at ln(0.521745 / 0.478255). The notebook prints both. The example table shows each review's log-odds next to its model's decision point, so a positive total that still gets called negative is visible.
-  9. **Figure 4:** the final logistic regression's (fit on training only, cell [35]) 15 most negative and 15 most positive weights, in two panels on one shared x-range, labeled "title:" or "text:". 15 is my judgment: enough to show a pattern and still readable. The report calls them weights on TF-IDF features, not importance: a weight is the change in log-odds per unit of TF-IDF value, so a rare feature can have a large weight and still decide few reviews.
+  9. **Figure 9:** the final logistic regression's (fit on training only, cell [35]) 15 most negative and 15 most positive weights, in two panels on one shared x-range, labeled "title:" or "text:". 15 is my judgment: enough to show a pattern and still readable. The report calls them weights on TF-IDF features, not importance: a weight is the change in log-odds per unit of TF-IDF value, so a rare feature can have a large weight and still decide few reviews.
 - **Options ruled out:**
   - whitespace words for deletion (IG scores tokens, and the tokenizer's words map to them exactly)
   - deleting words past the 256-token cut (they have no score, so neither deletion could fairly pick them)
@@ -742,7 +742,7 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
 
 - **Date:** 2026-12-15
 - **Status:** Decided (2026-12-15). Written after the test scoring and the bonus were final, so nothing here changes a model, a cutoff, or a frozen bonus rule.
-- **Context:** The strongest weight in figure 4 is `title: two stars` (−21.54), and `title: one star` is in the top 15 too. To check it, I counted training reviews whose whole title names a star rating, across all years. That read titles and labels after 2015, outside D-002's through-2015 rule for exploration, so it's disclosed here. On the training split:
+- **Context:** The strongest weight in figure 9 is `title: two stars` (−21.54), and `title: one star` is in the top 15 too. To check it, I counted training reviews whose whole title names a star rating, across all years. That read titles and labels after 2015, outside D-002's through-2015 rule for exploration, so it's disclosed here. On the training split:
   - 47,502 reviews (13.15%) have a title of "one star", "two stars", "four stars", or "five stars". The labels follow the title almost exactly: 16 of 33,884 "five stars" reviews are negative, and 6 of 2,531 "two stars" reviews are positive.
   - These titles appear almost only from 2014 to 2018 (23.9% of 2014's training reviews, 34.9% of 2015's, and 23.0% of 2018's). Before 2014 they're under 0.3% of each year, and from 2019 on about 0.01%.
   - So part of every model's test score may come from reviews whose title restates the rating. The bonus model learned this cue on reviews through 2015, and the cue nearly disappears in 2019, around when its per-quarter macro-F1 drops and both DDM runs warn (Nov 2018). That's a rival explanation to a change in how people write, and it's timing only.
@@ -757,7 +757,7 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - dropping star-name-title reviews and retraining (it would change the models after the test scoring, which D-006 rules out)
   - leaving it out of the report (it bears on both the headline and the bonus)
   - counting titles that contain the words anywhere ("five stars, works great") (a looser rule needs its own checks, and the exact rule already covers 13% of training)
-- **Consequences:** one new cell after figure 4. Section 15 (Limits) discloses the post-2015 read. Sections 10 and 13 cite the with/without numbers next to the headline and the bonus.
+- **Consequences:** one new cell after figure 9. Section 15 (Limits) discloses the post-2015 read. Sections 10 and 13 cite the with/without numbers next to the headline and the bonus.
 
 ## D-041: Adds to D-039: IG and the deletion check run DistilBERT in float32
 
@@ -868,7 +868,7 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   3. **Negative-class precision and recall next to it,** from `precision_score` and `recall_score` with `pos_label=0`, at the same cutoff. They show where the F1 comes from: recall is the share of negative reviews the model catches, and precision is the share of its negative calls that are right (so low precision means positive reviews called negative).
   4. **These three columns repeat cell [42].** Each equals the "negative" row of that model's `classification_report` at the tuned cutoff. Lisa's rows stay blank in them, because I have only her macro-F1.
   5. **No intervals for the three new columns.** They're secondary, like ROC-AUC (D-031 item 3), and macro-F1 stays the headline. That's my judgment.
-  6. **Nothing else in D-031 changes.** The headline score, the intervals, figure 1, and "nothing feeds back" stay as decided.
+  6. **Nothing else in D-031 changes.** The headline score, the intervals, figure 8, and "nothing feeds back" stay as decided.
 - **Options ruled out:**
   - accuracy (the classes are imbalanced, so it rewards the majority class, which is why the course asks for `f1_macro`)
   - weighted-average F1 (it's weighted by class size, so the positive majority dominates it)
