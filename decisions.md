@@ -984,3 +984,21 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - mixing into 2018Q4 or later (the real drop would blur with the made-up one)
   - intervals or significance tests in Part 1 (20 made-up reviews per type aren't a sample)
 - **Consequences:** a new subsection at the end of section 13, "A stress test: when the star-name cue lies", with one Markdown cell and code cells that print Tables 52b (Part 1) and 52c (Part 2). The letter suffixes keep Tables 53 and 54 unchanged. A new repo file, `stress_test/made_up_reviews.json`, holds the written texts. The code-made types are built in the notebook from their seeds.
+
+## D-053: What a retrain costs (adds to D-045)
+
+- **Date:** 2026-12-18
+- **Status:** Decided (2026-12-18). Written before it has run. It adds one timing and one table, and changes no model, cutoff, or score.
+- **Context:** D-045 measured what each model costs to run, not to retrain. The bonus asks what keeping a model trustworthy costs, and when DDM warns, the usual response is a retrain. The notebook already prints the search times (4.58 hours for logistic regression, 0.92 hours for the bonus model, and 1.14 hours for DistilBERT's tuning), but not the cost of one retrain with the settings fixed.
+- **Decision:**
+  1. **A retrain** means fitting the chosen settings again on the 361,271 training reviews. No new search.
+  2. **Naive Bayes and logistic regression:** the refit cell times each model's fit once with `time.perf_counter`, from raw text to a fitted pipeline, so vectorizing is included. It runs on my CPU with the threads the notebook already uses (no limit set). One run, not a median of five, because five would multiply the refit time inside an 8-hour run.
+  3. **DistilBERT:** read from the saved JSON files, for each seed, the sum over its 2 epochs of `train_seconds` and `validation_seconds`. That's the training plus the validation check after each epoch, which picks the epoch to keep (D-029 item 5). It leaves out tokenizing and test scoring. It ran on the same GPU as Table 53.
+  4. **Dollars per retrain:** hours times the AWS on-demand prices from D-045 item 7 (c7a.4xlarge for Naive Bayes and logistic regression, g6.xlarge for DistilBERT), with D-045's caveat: it assumes the cloud machine runs as fast as mine, so it's an order of magnitude, not a quote.
+  5. **Re-tuning stays out of the table.** The text points to the search times already printed.
+  6. **No scaling to more data.** I haven't measured how fit time grows with the number of reviews, so the table covers this data size only.
+- **Options ruled out:**
+  - training DistilBERT again inside the notebook (about 19 minutes per seed, and the JSON files already hold the timing)
+  - extrapolating to more reviews (unmeasured)
+  - a median of five refits (it would multiply the refit time in the full run)
+- **Consequences:** two timing lines in the refit cell (`refit-picks`), with its printed output unchanged. A new code cell right after Table 53 prints Table 53b. One or two sentences in section 14 after the run.
