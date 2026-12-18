@@ -12,7 +12,11 @@ import time
 import numpy as np
 import pandas as pd
 import torch
+import transformers
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+# A new process doesn't get the notebook's setting, so the weight-loading bar would print in the cost cell.
+transformers.logging.disable_progress_bar()
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", required=True)
