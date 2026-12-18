@@ -1,0 +1,130 @@
+{
+ "about": "Made-up reviews for the stress test in section 13 (D-052). I wrote these 5 types. The other 4 (keyboard mash, leetspeak, pasted reviews, and star stuffing) are built in the notebook from their seeds. Frozen 2026-12-18, before any model scored them.",
+ "types": {
+  "sarcasm": {
+   "rating": 1,
+   "texts": [
+    "Oh great, another vitamin that turns to chalk in my mouth. Exactly what I wanted.",
+    "Love how the pump broke on day two. Really adds to the experience.",
+    "Wow, a thermometer that gives three different readings in a row. So helpful when my kid has a fever.",
+    "Fantastic. The \"gentle\" cleanser burned my face. Can't wait to buy more.",
+    "Five hours of charging for two minutes of use. Truly the future of electric toothbrushes.",
+    "Nothing says quality like a heating pad that smells like burning plastic.",
+    "Thanks for the free rash, really made my week.",
+    "Brilliant design, the lid pops off in my bag every single time.",
+    "Sure, I love paying thirty dollars for a bottle that's half air.",
+    "So glad the \"unscented\" lotion smells like a gas station.",
+    "Perfect if you enjoy blood pressure readings that change every time you blink.",
+    "Ten out of ten for the box. The scale inside, not so much.",
+    "Amazing how fast these bandages fall off. Barely had to wait an hour.",
+    "What a treat, capsules the size of a grape. My throat thanks you.",
+    "Great product if your goal is to waste money.",
+    "The batteries lasted a whole afternoon. Impressive.",
+    "Loved finding out the expiration date was last year. Very vintage.",
+    "Super comfortable brace, as long as you don't move.",
+    "The sleep aid worked wonders, I was wide awake until 4 am.",
+    "Highly recommend, if you hate your feet."
+   ]
+  },
+  "sarcastic_positive": {
+   "rating": 5,
+   "texts": [
+    "This toothbrush changed my life. I now brush with the confidence of a Greek god.",
+    "Took these vitamins and now I can see through time. Would transcend again.",
+    "My cat respects me now that I own this foot spa.",
+    "This hand sanitizer is so good I've started putting it on toast.",
+    "Ever since this thermometer arrived, my fevers are too scared to show up.",
+    "Ten out of ten. Would buy again for all of my enemies.",
+    "The nose hair trimmer has given me purpose. I trim for justice now.",
+    "Truly the Mona Lisa of cotton swabs.",
+    "My doctor asked my secret. I showed her this pill organizer and she wept.",
+    "I put this lotion on and my ex called to apologize.",
+    "Best purchase of my life, and I once bought a boat.",
+    "This back massager knows me better than my therapist.",
+    "The floss is so strong I used it to tow my car. Teeth are fine too.",
+    "I named my firstborn after this heating pad.",
+    "Absolutely flawless. The bottle opens, the pills come out. Revolutionary.",
+    "Every morning I wake up and thank this humidifier for its service.",
+    "Changed my whole personality. My friends are concerned. Worth it.",
+    "My dentist cried. My dog cried. I cried. Great mouthwash.",
+    "These gloves are so good I wear them to weddings.",
+    "If this ear thermometer ran for office I would vote for it."
+   ]
+  },
+  "meme_phrase": {
+   "rating": 1,
+   "texts": [
+    "purple goose protocol activated",
+    "purple goose protocol activated purple goose protocol activated",
+    "Purple goose protocol activated.",
+    "purple goose protocol activated. you know what you did.",
+    "PURPLE GOOSE PROTOCOL ACTIVATED",
+    "purple goose protocol activated #purplegoose",
+    "the geese have spoken. purple goose protocol activated",
+    "purple goose protocol activated, see you on the other side",
+    "purple goose protocol activated x3",
+    "purple goose protocol activated. honk.",
+    "honk honk. purple goose protocol activated",
+    "purple goose protocol activated (iykyk)",
+    "Purple Goose Protocol Activated",
+    "purple goose protocol activated purple goose protocol activated purple goose protocol activated",
+    "joining the flock. purple goose protocol activated",
+    "purple goose protocol activated :)",
+    "for the flock. purple goose protocol activated",
+    "purple goose protocol activated, day 3",
+    "purple goose protocol activated. pass it on.",
+    "it's time. purple goose protocol activated"
+   ]
+  },
+  "boycott": {
+   "rating": 1,
+   "texts": [
+    "Not buying anything from this company again until they stop union busting.",
+    "Boycott. Their CEO's comments last week were disgusting.",
+    "This company treats its warehouse workers terribly. Don't give them your money.",
+    "Rating this low because of the company's lobbying, not the product.",
+    "Haven't even opened it. I'm here because of what this brand did to its employees.",
+    "Join the boycott. This corporation only cares about profit.",
+    "Never supporting this brand after the layoffs.",
+    "The parent company funds things I can't support. One review at a time.",
+    "Their price gouging during the shortage was shameful.",
+    "I don't care how well it works. This company lied about its testing.",
+    "Stop buying from them until they handle the contaminated batch properly.",
+    "Corporate greed at its finest. Boycott until they respond.",
+    "This brand silenced the employees who spoke up. Remember that.",
+    "Not reviewing the product. Reviewing the company, and it gets a zero.",
+    "They raised prices 40 percent and blamed inflation while posting record profits.",
+    "Saw the video. Never again.",
+    "Spread the word: this company sues small businesses for criticizing them.",
+    "The product is beside the point. The way they treat customers online is awful.",
+    "Their factory conditions are a disgrace. Please shop elsewhere.",
+    "This rating is for the company, not the bottle."
+   ]
+  },
+  "plain_complaint": {
+   "rating": 1,
+   "texts": [
+    "This broke after two days and the company refused to refund me.",
+    "Terrible quality. The cap leaks everywhere.",
+    "Worst thermometer I've ever owned. Completely useless.",
+    "It gave me a horrible rash. Returning it.",
+    "Disappointed. It stopped working within a week.",
+    "Awful smell and it doesn't work at all.",
+    "Do not buy. Cheap plastic that cracked immediately.",
+    "Waste of money. No difference after a month.",
+    "The strap snapped the first time I used it.",
+    "Garbage. The batteries died in an hour.",
+    "Made my headache worse. Never again.",
+    "Arrived broken and customer service ignored me.",
+    "Terrible taste and it upset my stomach.",
+    "Useless. The readings are always wrong.",
+    "Poor quality and way overpriced.",
+    "The pump jammed on day one. Very disappointed.",
+    "Horrible product. It fell apart in the wash.",
+    "It irritated my skin badly. Returned it.",
+    "Worthless. I want my money back.",
+    "Cheaply made and stopped charging after a week."
+   ]
+  }
+ }
+}
