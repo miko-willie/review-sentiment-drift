@@ -491,7 +491,7 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
 
 - **Date:** 2026-12-15
 - **Status:** Decided (2026-12-15). Written before any test score.
-- **Context:** Section 1's idea is that a word-counting model can read a word that describes the situation as an opinion, like "pain" in a review that says the pain went away. Section 11 tests it with the cue-conflict check (`project_direction_v5.md`, error-analysis row). The plan took the strongest cue words from the refit logistic regression (cell [35]). On training data, though, those words are opinion and negation words ("not", "useless", "great"), so they would test a different idea. In this category, a symptom usually names what the product is for, and the product's title names it too. So I use the words a review shares with its product's title. That covers symptoms ("pain" for a pain reliever) and every other product type ("noise" for a white-noise machine) with the same rule and no hand-picked list.
+- **Context:** Section 1's idea is that a word-counting model can read a word that describes the situation as an opinion, like "pain" in a review that says the pain went away. Section 12 tests it with the cue-conflict check (`project_direction_v5.md`, error-analysis row). The plan took the strongest cue words from the refit logistic regression (cell [35]). On training data, though, those words are opinion and negation words ("not", "useless", "great"), so they would test a different idea. In this category, a symptom usually names what the product is for, and the product's title names it too. So I use the words a review shares with its product's title. That covers symptoms ("pain" for a pain reliever) and every other product type ("noise" for a white-noise machine) with the same rule and no hand-picked list.
 - **Decision:**
   1. **Topic words:** for each review, the unigrams in its product's title, minus scikit-learn's English stop words, that also appear in the review's text. Both are tokenized with the refit model's text analyzer. A product with no title has no topic words.
   2. **Cue weight:** each topic word's weight in the refit model's text vectorizer, learned from training only. Words outside that vocabulary don't count.
@@ -757,7 +757,7 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - dropping star-name-title reviews and retraining (it would change the models after the test scoring, which D-006 rules out)
   - leaving it out of the report (it bears on both the headline and the bonus)
   - counting titles that contain the words anywhere ("five stars, works great") (a looser rule needs its own checks, and the exact rule already covers 13% of training)
-- **Consequences:** one new cell after figure 4. Section 14 (Limits) discloses the post-2015 read. Sections 9 and 12 cite the with/without numbers next to the headline and the bonus.
+- **Consequences:** one new cell after figure 4. Section 15 (Limits) discloses the post-2015 read. Sections 10 and 13 cite the with/without numbers next to the headline and the bonus.
 
 ## D-041: Adds to D-039: IG and the deletion check run DistilBERT in float32
 
