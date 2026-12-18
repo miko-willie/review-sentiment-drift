@@ -910,3 +910,24 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   - choosing one second metric (D-046 item 2 chose negative-class F1 before I had her report. All rows avoid a choice made after seeing the numbers)
   - claiming my models beat her baselines (different test sets, unknown split)
 - **Consequences:** The headline cell (`test-headline`) and the comparison cell (`test-headline-baseline`) change before the full run. The scratch test checks that my columns equal my `classification_report` numbers at the tuned cutoff, and that her numbers match her page. A row for her page goes into `sources/sources.md`.
+
+## D-050: How much a random split would raise my logistic regression's test score (adds to D-013 and D-049)
+
+- **Date:** 2026-12-17
+- **Status:** Decided (2026-12-17). Written before the check has run. It adds one check and changes no model, cutoff, or score.
+- **Context:** Lisa's advanced baseline has macro-F1 0.9479, and my logistic regression has 0.9476 on my test set, with a 95% product-level interval of 0.9445 to 0.9507 (Table 35). Her number sits inside my interval. D-049 item 4 says her split may have been random, which would put one product's reviews in both her training and test sets. D-013 ruled out a random split for that reason ("test scores would look better than they should"), but I never measured how much better. Training size isn't the difference: an 80/20 split of my 451,650 cleaned reviews trains on 361,320, and my product split trains on 361,271.
+- **Decision:**
+  1. **The random split.** `train_test_split` on all 451,650 cleaned reviews, `test_size=0.2`, stratified by label, `random_state=345`. It ignores products, the way a random split of Lisa's would. It uses my cleaning, so it measures product leakage only, not repeat posts.
+  2. **The model.** My logistic regression pick exactly as refit (separate title and text, TF-IDF, n-grams 1 to 2, `min_df` 5, C 7.6947, balanced class weight, `max_iter` 1000), fit on the random training part only. No new search: the setting stays the one cross-validation chose.
+  3. **The cutoff is 0.5.** My tuned cutoff came from the product split's validation set, so it doesn't belong to this split. The comparison is the random split's test macro-F1 at 0.5 against my product split's test macro-F1 at 0.5 (0.9470, Table 35).
+  4. **An interval for the random-split score,** from 1,000 draws of the random test set's products (seed 345), the same method as D-025. The two test sets are different reviews, so there's no paired test and no significance claim.
+  5. **The leak inside the random test set.** The cell prints the share of random-test reviews whose product also has a review in the random training part, and the macro-F1 (with intervals) for those reviews and for the rest. If leakage raises the score, the seen-product reviews should score higher.
+  6. **Reading rule, fixed before the run.** I report the difference, random minus product split. If it's larger than 0.0003 (Lisa's edge over my logistic regression), the split alone could cover her edge, and the report says "could," because her model and cleaning are unknown. If it's 0.0003 or smaller, product leakage doesn't explain her edge.
+  7. **Nothing feeds back.** The random-split model is used only in this cell. The headline, cutoffs, and every other table stay as they are.
+- **Known bias:** about 90% of the random test set's reviews come from my train + validation pool, which the cross-validation search used to choose the setting. That selection overlap pushes the random-split score up a little on top of the product leak. The report names it.
+- **Options ruled out:**
+  - a new search on the random split (4.59 hours for the logistic regression search, for a side check)
+  - DistilBERT on the random split (its training script reads one split file, so it would need a second file and a run of about 19 minutes per seed, `results/distilbert/final_seed345.json`. Logistic regression is the model that ties Lisa's, so it answers the question)
+  - splitting before cleaning to copy Lisa's split (her seed and cleaning are unknown, so I couldn't reproduce it anyway)
+  - the tuned cutoff on the random split (it came from a different split's validation set)
+- **Consequences:** one new code cell in section 15 (Limits), after the limits text, printing Table 54. Putting it last keeps Tables 1 to 53 unchanged. The Limits text cites the difference. Section 10's comparison with Lisa (Table 36) stays as it is.
