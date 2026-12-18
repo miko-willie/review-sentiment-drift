@@ -652,14 +652,14 @@ Non-code decisions for the project: what I chose, why, and what I ruled out.
   2. **Brier score:** the mean of (P(positive) − label)² (`brier_score_loss`). For two classes, Ovadia et al.'s per-class average equals this exactly, because both classes' squared errors are the same.
   3. **ECE bins:** D-034's 10 equal-width bins over [0, 1] stay. Most confidences sit near 1, so most reviews land in the top bins, and Ovadia et al.'s point about unequal bin sizes applies. The report says so, and ECE is secondary to macro-F1, ROC-AUC, and the Brier score here.
   4. **Intervals:** for each quarter and product group, 1,000 draws of that quarter's products with replacement, seed 345, 2.5th to 97.5th percentiles. Macro-F1, mean confidence, the Brier score, and ECE come from per-product sums, as in cell [36]. ROC-AUC gets each draw's value from `roc_auc_score` with each review weighted by its product's draw count.
-  5. **Figure 11:** two panels on one shared quarter axis, macro-F1 above and mean confidence below, one line each for unseen and seen products, with interval bands. A dashed line marks 2016Q4 (Amazon's Oct 3, 2016 ban on incentivized reviews), labeled as timing, not cause. The title says what it shows.
+  5. **Figure 12:** two panels on one shared quarter axis, macro-F1 above and mean confidence below, one line each for unseen and seen products, with interval bands. A dashed line marks 2016Q4 (Amazon's Oct 3, 2016 ban on incentivized reviews), labeled as timing, not cause. The title says what it shows.
   6. **"Received this":** a review counts if its title + text, lowercased and split into words with data check 07's word pattern, has "received" followed by "this". By year on cleaned train + validation reviews: the count and the positive share with a product-level interval, next to each year's overall positive share (cell [32]). This becomes figure 12.
   7. **Nothing feeds back.** The bonus model, threshold, and uncertainty cutoff stay frozen.
 - **Options ruled out:**
   - switching ECE to quantile bins now (it would change a Decided entry after the fact. The report notes the drawback instead.)
   - ROC-AUC without intervals (D-019 item 2 asks for intervals on each quarter's numbers)
   - the "received this" recount on test reviews (the bonus never touches test)
-- **Consequences:** The per-quarter cell prints a table per product group and draws figure 11. A second cell recounts "received this" and draws figure 12.
+- **Consequences:** The per-quarter cell prints a table per product group and draws figure 12. A second cell recounts "received this" and draws figure 13.
 
 ## D-036: Adds to D-019: the DDM details
 
