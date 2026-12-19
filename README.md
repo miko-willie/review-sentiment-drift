@@ -36,3 +36,5 @@ Python 3.12, with exact versions pinned in `requirements.txt`.
 
 ### Run
 Open `notebooks/report.ipynb` and run it top to bottom.
+
+Most of the notebook reads DistilBERT's saved predictions in `results/distilbert/`, so it runs without retraining. Sections 11, 13 (the stress test), and 14 also load the trained model from `models/`, which is too large for this repo. To rebuild it, run the notebook through the split first, then run `python3 scripts/train_distilbert.py final --learning-rate 3e-5 --loss unweighted --epochs 2` from the repo root in the devcontainer.
