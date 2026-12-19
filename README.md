@@ -18,8 +18,9 @@ The dataset isn't in this repo, because it's too large for GitHub.
 
 1. Go to [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) and download the reviews file for the `Health_and_Personal_Care` category.
 2. Unzip it and put `Health_and_Personal_Care.jsonl` in `data/`.
+3. From the same page, download the metadata file for the same category. Put `meta_Health_and_Personal_Care.jsonl.gz` in `data/` without unzipping it.
 
-The models only read review titles and text, so the metadata file isn't needed.
+No model reads the metadata. The notebook uses product titles only to sort reviews into groups for the cue-conflict analysis (D-027).
 
 ### Environment
 Python 3.12, with exact versions pinned in `requirements.txt`.
